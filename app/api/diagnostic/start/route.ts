@@ -1,0 +1,97 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import questions from '@/content/diagnostic/diagnostic_questions.json';
+import { getIntroMessage } from '@/lib/ai/diagnosticPrompts';
+
+export async function POST(request: NextRequest) {
+  try {
+    // 1. Auth check with createRouteHandlerClient
+    const cookieStore = cookies();
+    const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    
+    const userId = session.user.id;
+
+    // 2. Check if user already has a completed diagnostic session
+    const { data: completedSession, error: completedErr } = await supabase
+      .from('diagnostic_sessions')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('status', 'completed')
+      .limit(1)
+      .maybeSingle();
+
+    if (completedErr) {
+      console.error('[start/route] Completed session check error:', completedErr);
+      return NextResponse.json({ error: 'Database check failed' }, { status: 500 });
+    }
+
+    if (completedSession) {
+      return NextResponse.json({ 
+        alreadyCompleted: true, 
+        message: 'Diagnostic already completed',
+        redirectTo: '/dashboard'
+      });
+    }
+
+    // 3. Check if user has an in_progress session
+    const { data: existingSession, error: existingErr } = await supabase
+      .from('diagnostic_sessions')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('status', 'in_progress')
+      .limit(1)
+      .maybeSingle();
+
+    if (existingErr) {
+      console.error('[start/route] Existing session check error:', existingErr);
+      return NextResponse.json({ error: 'Database check failed' }, { status: 500 });
+    }
+
+    if (existingSession) {
+      const currentIdx = existingSession.current_question_index;
+      return NextResponse.json({
+        sessionId: existingSession.id,
+        currentQuestionIndex: currentIdx,
+        firstQuestion: questions.questions[currentIdx] || null,
+        totalQuestions: questions.questions.length,
+        isResuming: true
+      });
+    }
+
+    // 4. Create new diagnostic session in Supabase
+    const { data: newSession, error: createErr } = await supabase
+      .from('diagnostic_sessions')
+      .insert({
+        user_id: userId,
+        status: 'in_progress',
+        current_question_index: 0,
+        answers: []
+      })
+      .select('*')
+      .single();
+
+    if (createErr || !newSession) {
+      console.error('[start/route] Failed to create new session:', createErr);
+      return NextResponse.json({ error: 'Failed to initialize session' }, { status: 500 });
+    }
+
+    // 5. Return 200 with new session info
+    return NextResponse.json({
+      sessionId: newSession.id,
+      firstQuestion: questions.questions[0],
+      totalQuestions: questions.questions.length,
+      introMessage: getIntroMessage(),
+      isResuming: false
+    });
+
+  } catch (error) {
+    console.error('[start/route] Uncaught error:', error);
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}

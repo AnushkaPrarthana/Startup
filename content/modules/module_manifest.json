@@ -1,0 +1,39 @@
+{
+  "version": "1.0",
+  "description": "Defines the 3 learning modules. Each module groups related concepts and has its own lens choice.",
+  "modules": [
+    {
+      "module_id": "module_1",
+      "name": "Module 1",
+      "description": "TBD — Content will be added when module details are ready",
+      "concept_ids": [],
+      "order": 1
+    },
+    {
+      "module_id": "module_2",
+      "name": "Module 2",
+      "description": "TBD — Content will be added when module details are ready",
+      "concept_ids": [],
+      "order": 2
+    },
+    {
+      "module_id": "module_3",
+      "name": "Module 3",
+      "description": "TBD — Content will be added when module details are ready",
+      "concept_ids": [],
+      "order": 3
+    }
+  ],
+  "lens_variants": {
+    "analogy_first": {
+      "label": "Real-World Story",
+      "emoji": "⭐",
+      "description": "Start with analogies and real examples, then build up to the math"
+    },
+    "math_first": {
+      "label": "Math First",
+      "emoji": "📐",
+      "description": "Lead with equations and derivations, prove everything from first principles"
+    }
+  }
+}

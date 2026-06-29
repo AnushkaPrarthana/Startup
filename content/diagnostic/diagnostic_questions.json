@@ -1,0 +1,104 @@
+{
+  "version": "1.0",
+  "total_questions": 8,
+  "instructions": "Present one question at a time. Do not reveal the purpose of the question. Wait for student response before showing next question.",
+  "questions": [
+    {
+      "id": "q1",
+      "order": 1,
+      "text": "You need to explain to a friend what a neural network is. They have never studied computer science. How do you start?",
+      "purpose": "Detects analogy-first vs systems-first vs math-first",
+      "style_signals": {
+        "analogy": "Uses a comparison to something physical or everyday — brain, city, recipe",
+        "systems": "Starts by describing inputs, layers, and outputs as a pipeline",
+        "math": "Mentions weights, matrices, or mathematical functions first",
+        "code": "Says they would show actual code or a diagram"
+      }
+    },
+    {
+      "id": "q2",
+      "order": 2,
+      "text": "You are learning something new and you get completely stuck. What do you do first?",
+      "purpose": "Detects trial-error vs analogy vs systems vs math",
+      "style_signals": {
+        "analogy": "Looks for a real-world comparison or asks someone to explain it differently",
+        "systems": "Tries to understand how the stuck concept fits into the bigger picture",
+        "math": "Goes back to the fundamentals and definitions",
+        "trial_error": "Just tries things and sees what works"
+      }
+    },
+    {
+      "id": "q3",
+      "order": 3,
+      "text": "Which of these would help you understand gradient descent the most: a story about rolling a ball down a hill, the mathematical derivative formula, a diagram showing how data flows, or writing the code yourself?",
+      "purpose": "Direct thinking style detection",
+      "style_signals": {
+        "analogy": "Chooses the rolling ball story",
+        "math": "Chooses the derivative formula",
+        "systems": "Chooses the data flow diagram",
+        "code": "Chooses writing the code"
+      }
+    },
+    {
+      "id": "q4",
+      "order": 4,
+      "text": "You are building a fraud detection system for a bank. Walk me through how you would think about it. Where do you start?",
+      "purpose": "Detects systems-first vs math-first vs trial-error",
+      "style_signals": {
+        "analogy": "Compares it to how a human would spot fraud",
+        "systems": "Starts with data pipeline — what data exists, how it flows, what the output should be",
+        "math": "Starts with probability distributions and statistical anomaly detection",
+        "trial_error": "Says they would try different models and see what accuracy they get"
+      }
+    },
+    {
+      "id": "q5",
+      "order": 5,
+      "text": "When you read a textbook chapter and then close the book, what stays in your memory?",
+      "purpose": "Detects learning retention style",
+      "style_signals": {
+        "analogy": "Remembers the examples and stories",
+        "systems": "Remembers how concepts connected to each other",
+        "math": "Remembers formulas and definitions",
+        "code": "Remembers the practical applications or code snippets"
+      }
+    },
+    {
+      "id": "q6",
+      "order": 6,
+      "text": "Someone tells you that attention mechanism in transformers works by letting each word look at every other word. Does that explanation satisfy you, or do you want to know more? What more would you want?",
+      "purpose": "Detects depth preference and thinking style",
+      "style_signals": {
+        "analogy": "Wants a better real-world comparison",
+        "systems": "Wants to know how attention fits into the full transformer architecture",
+        "math": "Wants the actual formula — Query, Key, Value matrices",
+        "code": "Wants to see it implemented"
+      }
+    },
+    {
+      "id": "q7",
+      "order": 7,
+      "text": "You have two hours to learn about a new AI concept you have never heard of. Describe exactly what you would do in those two hours.",
+      "purpose": "Detects learning approach and style",
+      "style_signals": {
+        "analogy": "Searches for explanations and analogies, watches YouTube",
+        "systems": "Reads an overview to understand the big picture first",
+        "math": "Reads the original paper or mathematical definition",
+        "trial_error": "Opens a notebook and starts experimenting immediately",
+        "code": "Finds a GitHub repo and reads the implementation"
+      }
+    },
+    {
+      "id": "q8",
+      "order": 8,
+      "text": "Which statement feels most true to you: AI is fundamentally about finding patterns in data, AI is about building systems that mimic human intelligence, AI is applied mathematics and statistics, or AI is a set of programming tools and frameworks?",
+      "purpose": "Confirms thinking style archetype",
+      "style_signals": {
+        "analogy": "AI mimics human intelligence",
+        "systems": "AI is about finding patterns in data",
+        "math": "AI is applied mathematics and statistics",
+        "code": "AI is programming tools and frameworks"
+      }
+    }
+  ]
+}

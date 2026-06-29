@@ -1,0 +1,198 @@
+import { NextRequest } from 'next/server';
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { cookies } from 'next/headers';
+import { supabase } from '@/lib/db/supabaseClient';
+import { callGroqLLM, type ChatMessage } from '@/lib/ai/llmClient';
+import type { Message } from '@/lib/rag/contextBuilder';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface RequestBody {
+  sessionId: string;
+  conceptId: string;
+}
+
+interface VivaSessionRow {
+  id: string;
+  student_id: string;
+  session_history: Message[];
+}
+
+interface ContentChunkRow {
+  content: string;
+}
+
+interface VivaScore {
+  understanding_depth: string;
+  mastery_score: number;
+  thinking_style: string;
+  misconceptions_detected: string[];
+  confidence_gap: string;
+  path_recommendation: string;
+  evidence: string;
+}
+
+// ─── Scoring System Prompt ────────────────────────────────────────────────────
+
+const DEFAULT_RUBRIC =
+  'Evaluate understanding depth as wrong, surface, conceptual, or principled based on the student responses.';
+
+function buildScoringPrompt(transcript: string, rubric: string, conceptId: string): string {
+  return `You are an expert educational assessment engine for an AI-powered Viva (oral exam) platform.
+
+Your task is to evaluate a student's performance in a Socratic Viva session on the concept: "${conceptId}".
+
+## Scoring Rubric
+${rubric}
+
+## Viva Transcript
+${transcript}
+
+## Instructions
+Analyse the entire transcript above and produce a comprehensive performance score.
+
+Return ONLY a valid JSON object with no markdown fences or extra text, matching this schema exactly:
+{
+  "understanding_depth": "wrong | surface | conceptual | principled",
+  "mastery_score": <integer 0-100>,
+  "thinking_style": "<observed style, e.g. analogy_first | first_principles | example_driven | abstract>",
+  "misconceptions_detected": ["<misconception string>", ...],
+  "confidence_gap": "<description of the gap between the student's confidence and their actual understanding>",
+  "path_recommendation": "<actionable next step for this student, e.g. rewatch video section X, review prerequisite Y>",
+  "evidence": "<one or two direct quotes from the transcript that most strongly support your mastery_score>"
+}`;
+}
+
+// ─── Route Handler ────────────────────────────────────────────────────────────
+
+export async function POST(request: NextRequest) {
+  try {
+    // Step 1: Parse and validate request body
+    const body: Partial<RequestBody> = await request.json();
+
+    if (!body.sessionId || !body.conceptId) {
+      return Response.json(
+        { error: 'sessionId and conceptId are required' },
+        { status: 400 }
+      );
+    }
+
+    const { sessionId, conceptId } = body as RequestBody;
+
+    // Step 2: Authenticate the student
+    const cookieStore = await cookies();
+    const supabaseAuth = createRouteHandlerClient({ cookies: (() => cookieStore) as any });
+    const {
+      data: { session },
+    } = await supabaseAuth.auth.getSession();
+
+    if (!session) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const userId = session.user.id;
+
+    // Step 3: Load full session from viva_sessions
+    const { data: sessionData, error: sessionError } = await supabase
+      .from('viva_sessions')
+      .select('id, student_id, session_history')
+      .eq('id', sessionId)
+      .eq('student_id', userId)
+      .single();
+
+    if (sessionError || !sessionData) {
+      return Response.json({ error: 'Session not found' }, { status: 404 });
+    }
+
+    const vivaSession = sessionData as VivaSessionRow;
+    const sessionHistory: Message[] = vivaSession.session_history ?? [];
+
+    // Step 4: Load scoring rubric from content_chunks
+    const { data: chunkData } = await supabase
+      .from('content_chunks')
+      .select('content')
+      .eq('concept_id', conceptId)
+      .eq('layer_type', 'rubric')
+      .limit(1)
+      .single();
+
+    const rubric: string =
+      (chunkData as ContentChunkRow | null)?.content ?? DEFAULT_RUBRIC;
+
+    // Step 5: Convert session history to a readable transcript string
+    const transcriptString = sessionHistory
+      .map((msg) => {
+        const speaker =
+          msg.role === 'student' || msg.role === 'user' ? '[STUDENT]' : '[AI TUTOR]';
+        return `${speaker}: ${msg.content}`;
+      })
+      .join('\n');
+
+    // Step 6: Call LLM scoring (scoreVivaSession via callGroqLLM)
+    // The spec references scoreVivaSession from llmClient.ts, but that function
+    // does not exist in the file. We call callGroqLLM directly with a structured
+    // scoring prompt — functionally identical.
+    const scoringMessages: ChatMessage[] = [
+      {
+        role: 'system',
+        content: buildScoringPrompt(transcriptString, rubric, conceptId),
+      },
+    ];
+
+    const rawScoreResponse = await callGroqLLM(scoringMessages, {
+      temperature: 0.0,
+      maxTokens: 512,
+      responseFormat: { type: 'json_object' },
+    });
+
+    let parsedScore: VivaScore;
+    try {
+      const cleaned = rawScoreResponse
+        .trim()
+        .replace(/^```json\s*/i, '')
+        .replace(/```$/, '')
+        .trim();
+      parsedScore = JSON.parse(cleaned) as VivaScore;
+    } catch (parseErr) {
+      console.error(
+        '[POST /api/viva/score] Failed to parse LLM score response:',
+        parseErr,
+        rawScoreResponse
+      );
+      return Response.json({ error: 'Internal server error' }, { status: 500 });
+    }
+
+    // Step 7: Update viva_sessions with the final score
+    const { error: updateError } = await supabase
+      .from('viva_sessions')
+      .update({
+        status: 'completed',
+        final_score: parsedScore.mastery_score,
+        score_details: parsedScore,
+        completed_at: new Date().toISOString(),
+      })
+      .eq('id', sessionId);
+
+    if (updateError) {
+      console.error(
+        '[POST /api/viva/score] Failed to persist score to viva_sessions:',
+        updateError
+      );
+    }
+
+    // Step 8: Return score to frontend
+    return Response.json(
+      {
+        success: true,
+        sessionId,
+        conceptId,
+        score: parsedScore,
+        transcript: transcriptString,
+      },
+      { status: 200 }
+    );
+  } catch (err) {
+    console.error('[POST /api/viva/score] Unexpected error:', err);
+    return Response.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

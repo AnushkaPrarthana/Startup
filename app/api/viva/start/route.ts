@@ -1,0 +1,104 @@
+import { NextRequest } from 'next/server';
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
+import { cookies } from 'next/headers';
+import { supabase } from '@/lib/db/supabaseClient';
+import { checkIfVivaUnlocked } from '@/lib/video/checkpointManager';
+import { getStudentThinkingStyle } from '@/lib/db/queries';
+import {
+  loadVivaQuestions,
+  getQuestionCount,
+} from '@/lib/viva/questionLoader';
+
+export async function POST(request: NextRequest) {
+  try {
+    // Step 1: Parse and validate request body
+    const body: { conceptId?: string } = await request.json();
+
+    if (!body.conceptId) {
+      return Response.json({ error: 'conceptId is required' }, { status: 400 });
+    }
+    const conceptId = body.conceptId;
+
+    // Step 2: Check Supabase authentication
+    const cookieStore = await cookies();
+    const supabaseAuth = createRouteHandlerClient({ cookies: (() => cookieStore) as any });
+    const {
+      data: { session },
+    } = await supabaseAuth.auth.getSession();
+
+    if (!session) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const userId = session.user.id;
+
+    // Step 3: Check if the student has watched >= 80% of the video
+    const vivaUnlocked = await checkIfVivaUnlocked(userId, conceptId);
+    if (!vivaUnlocked) {
+      return Response.json(
+        {
+          error: 'Video checkpoint not reached. Watch at least 80% of the video first.',
+          vivaLocked: true,
+        },
+        { status: 403 }
+      );
+    }
+
+    // Step 4: Load the hardcoded questions from the concept JSON file
+    const questions = await loadVivaQuestions(conceptId);
+    if (questions.length === 0) {
+      return Response.json(
+        { error: `No viva questions found for concept "${conceptId}".` },
+        { status: 404 }
+      );
+    }
+
+    const firstQuestion = questions[0].question;
+    const totalQuestions = questions.length;
+
+    // Step 5: Fetch student's thinking style
+    const rawThinkingStyle = await getStudentThinkingStyle(userId);
+    const thinkingStyle: string = rawThinkingStyle ?? 'analogy';
+
+    // Step 6: Create a new Viva session record in Supabase
+    //   session_history starts with the first hardcoded question as an assistant message.
+    //   scores_metadata is an empty array that will be populated per-question.
+    const { data: sessionData, error: sessionError } = await supabase
+      .from('viva_sessions')
+      .insert({
+        student_id: userId,
+        concept_id: conceptId,
+        status: 'active',
+        strike_number: 0,
+        session_history: [{ role: 'assistant', content: firstQuestion }],
+        scores_metadata: [],
+        emotion_state: 'neutral',
+        thinking_style: thinkingStyle,
+        started_at: new Date().toISOString(),
+      })
+      .select('id')
+      .single();
+
+    if (sessionError || !sessionData) {
+      console.error('Failed to create Viva session:', sessionError);
+      return Response.json({ error: 'Failed to create Viva session' }, { status: 500 });
+    }
+    const sessionId: string = sessionData.id;
+
+    // Step 7: Return success response
+    return Response.json(
+      {
+        success: true,
+        sessionId,
+        conceptId,
+        firstQuestion,
+        thinkingStyle,
+        totalQuestions,
+        currentQuestionIndex: 0,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('Unexpected error in POST /api/viva/start:', error);
+    return Response.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

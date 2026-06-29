@@ -1,0 +1,18 @@
+{
+  "version": "1.0",
+  "description": "Registry for concept text explanations and ASCII/Mermaid flowcharts in different presentation styles.",
+  "concepts": {
+    "gradient_descent": {
+      "analogy_first": {
+        "title": "Gradient Descent — The Blindfolded Hiker",
+        "content": "Imagine you are at the top of a foggy mountain with a blindfold on. Your goal is to reach the lowest point (the valley). How do you do it?\n\n1. **Feel the Slope**: You feel the slope of the ground beneath your feet. If it slopes down to the left, you take a step left. If it slopes down to the right, you step right.\n2. **Take Proportional Steps**: You take steps proportional to the steepness of the slope. If it is very steep, you take a larger step; if it is almost flat, you take a tiny step.\n3. **Stop at the Bottom**: Once the ground feels completely flat (gradient is zero), you stop—you have reached the bottom of the valley.",
+        "flowchart_mermaid": "graph TD\n  Start([Start at mountain top]) --> Feel[Feel slope under feet]\n  Feel --> Step[Take step downhill proportional to slope]\n  Step --> Check{Is ground flat?}\n  Check -- No --> Feel\n  Check -- Yes --> End([Reached valley bottom])"
+      },
+      "math_first": {
+        "title": "Gradient Descent — Mathematical Convergence",
+        "content": "For a continuously differentiable loss function $L(\\theta)$, we want to find the parameter vector $\\theta$ that minimizes $L(\\theta)$.\n\nThe gradient vector $\\nabla L(\\theta)$ points in the direction of steepest ascent. Therefore, to minimize the function, we move in the opposite direction (steepest descent) by subtracting the gradient scaled by a learning rate $\\alpha$:\n\n$$\\theta_{t+1} = \\theta_t - \\alpha \\nabla L(\\theta_t)$$\n\nIf the learning rate $\\alpha$ is too large, the updates will overshoot the minimum and diverge. If $\\alpha$ is too small, convergence will be extremely slow.",
+        "flowchart_mermaid": "graph TD\n  Start([Initialize parameter theta_0]) --> Compute[Calculate gradient of loss function L]\n  Compute --> Update[Update parameter: theta = theta - alpha * gradient]\n  Update --> Check{Is gradient < tolerance?}\n  Check -- No --> Compute\n  Check -- Yes --> End([Parameters converged])"
+      }
+    }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "version": "1.0",
+  "archetypes": {
+    "analogy": {
+      "id": "analogy",
+      "name": "Analogy Thinker",
+      "emoji": "🔗",
+      "tagline": "You understand new things by connecting them to things you already know",
+      "description": "You learn best when complex concepts are explained through real-world comparisons and stories. Abstract definitions confuse you until someone shows you what the concept looks like in everyday life. Your strength is that you never forget what you understand — because you understood it through something real.",
+      "how_aethered_adapts": "Every concept will be introduced through a real-world situation first. You will never see a formula before you see what problem it solves.",
+      "famous_analogy_thinkers": [
+        "Richard Feynman",
+        "Albert Einstein"
+      ],
+      "starting_concept": "what_is_a_model",
+      "track": "beginner"
+    },
+    "math": {
+      "id": "math",
+      "name": "Mathematical Thinker",
+      "emoji": "📐",
+      "tagline": "You trust a concept only when you understand the mathematics behind it",
+      "description": "You are not satisfied with hand-wavy explanations. You want to know the actual formula, where it comes from, and what happens when you change each variable. Your strength is that your understanding is precise and deep — you can derive things from first principles rather than just applying rules.",
+      "how_aethered_adapts": "You will see the mathematical derivation alongside every concept. We will not skip the equations.",
+      "famous_math_thinkers": [
+        "Andrew Ng",
+        "Yann LeCun"
+      ],
+      "starting_concept": "what_is_a_model",
+      "track": "coder"
+    },
+    "systems": {
+      "id": "systems",
+      "name": "Systems Thinker",
+      "emoji": "🏗️",
+      "tagline": "You understand a concept by seeing where it fits in the bigger picture",
+      "description": "You think in architectures and pipelines. Before you can understand a component, you need to see the full system it belongs to. You are naturally good at designing solutions because you always think about how everything connects. Your strength is that you build things that actually work in production because you thought about the whole system.",
+      "how_aethered_adapts": "Every concept will be introduced with a system diagram showing how it connects to what you already know before diving into the details.",
+      "famous_systems_thinkers": [
+        "Jeff Dean",
+        "Andrej Karpathy"
+      ],
+      "starting_concept": "what_is_a_model",
+      "track": "cs"
+    },
+    "code": {
+      "id": "code",
+      "name": "Code-First Thinker",
+      "emoji": "💻",
+      "tagline": "You understand concepts by building them",
+      "description": "Reading about something never feels as real as actually implementing it. You learn by doing — by writing the code, running it, breaking it, and fixing it. Your strength is that your knowledge is immediately practical. You do not just know about neural networks. You know how to build one.",
+      "how_aethered_adapts": "Every concept comes with working code you can run immediately. We explain the code line by line rather than the theory first.",
+      "famous_code_thinkers": [
+        "Linus Torvalds",
+        "Andrej Karpathy"
+      ],
+      "starting_concept": "what_is_a_model",
+      "track": "coder"
+    },
+    "trial_error": {
+      "id": "trial_error",
+      "name": "Experimental Thinker",
+      "emoji": "🧪",
+      "tagline": "You learn by trying things and seeing what happens",
+      "description": "You are not afraid of being wrong. You try something, observe the result, and adjust. This is actually how most real research works — you have a natural scientific instinct. Your strength is speed. You learn faster than people who wait until they fully understand something before trying.",
+      "how_aethered_adapts": "You will get hands-on challenges early, before theory is complete. We will show you what broke and why afterwards.",
+      "famous_experimental_thinkers": [
+        "Thomas Edison",
+        "fast.ai founders"
+      ],
+      "starting_concept": "what_is_a_model",
+      "track": "beginner"
+    }
+  },
+  "scoring": {
+    "minimum_confidence_to_assign": 0.55,
+    "fallback_archetype": "analogy",
+    "signals_needed_for_confidence": 3
+  }
+}
