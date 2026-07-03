@@ -4,6 +4,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import questions from '@/content/diagnostic/diagnostic_questions.json';
 import { getTransitionMessage } from '@/lib/ai/diagnosticPrompts';
 import { RespondDiagnosticRequestSchema } from '@/lib/schemas/diagnosticSchema';
+import { supabaseAdmin } from '@/lib/db/supabaseClient';
 
 export async function POST(request: NextRequest) {
   try {
@@ -82,8 +83,8 @@ export async function POST(request: NextRequest) {
     // 6. Determine if this is the last answer
     const isLastQuestion = body.questionOrder >= questions.questions.length;
 
-    // 7. Update diagnostic_sessions
-    const { error: updateErr } = await supabase
+    // 7. Update diagnostic_sessions using supabaseAdmin
+    const { error: updateErr } = await supabaseAdmin
       .from('diagnostic_sessions')
       .update({
         answers: updatedAnswers,

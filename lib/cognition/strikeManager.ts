@@ -5,14 +5,14 @@
 // Three-Strike Rule: Mirror (1) → Analogy (2) → Bridge (3) → Tactical Retreat/Challenge (4).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { supabase } from '@/lib/db/supabaseClient';
+import { supabaseAdmin } from '@/lib/db/supabaseClient';
 
 // ─── getCurrentStrike ─────────────────────────────────────────────────────────
 
 /** Fetches the current strike_number for a given Viva session from the database. */
 export async function getCurrentStrike(sessionId: string): Promise<number> {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from('viva_sessions')
       .select('strike_number')
       .eq('id', sessionId)
@@ -47,7 +47,7 @@ export async function incrementStrike(sessionId: string): Promise<number> {
 
     const newStrike = current + 1;
 
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('viva_sessions')
       .update({
         strike_number: newStrike,
@@ -72,7 +72,7 @@ export async function incrementStrike(sessionId: string): Promise<number> {
 /** Resets the strike counter to 0 when the student answers correctly, without ending the session. */
 export async function resetStrike(sessionId: string): Promise<void> {
   try {
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('viva_sessions')
       .update({ strike_number: 0 })
       .eq('id', sessionId);

@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import questions from '@/content/diagnostic/diagnostic_questions.json';
 import { getIntroMessage } from '@/lib/ai/diagnosticPrompts';
+import { supabaseAdmin } from '@/lib/db/supabaseClient';
 
 export async function POST(request: NextRequest) {
   try {
@@ -64,8 +65,8 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // 4. Create new diagnostic session in Supabase
-    const { data: newSession, error: createErr } = await supabase
+    // 4. Create new diagnostic session in Supabase using supabaseAdmin
+    const { data: newSession, error: createErr } = await supabaseAdmin
       .from('diagnostic_sessions')
       .insert({
         user_id: userId,

@@ -28,3 +28,26 @@ create index if not exists content_chunks_concept_id_idx
 -- Index for filtering by layer type
 create index if not exists content_chunks_layer_type_idx
   on content_chunks (layer_type);
+
+-- ============================================================
+-- Row Level Security for content_chunks
+--
+-- content_chunks is shared course content (not user-specific),
+-- so there is no user_id column to scope by. The RLS rules are:
+--   - Any authenticated user can READ all chunks (needed for RAG)
+--   - Only the server-side service_role can INSERT/UPDATE/DELETE
+--     (content is ingested via scripts, never from the browser)
+-- ============================================================
+ALTER TABLE content_chunks ENABLE ROW LEVEL SECURITY;
+
+-- Authenticated students can read all content chunks (for RAG queries)
+CREATE POLICY "Authenticated users can read content chunks"
+  ON content_chunks FOR SELECT
+  TO authenticated
+  USING (true);
+
+-- Only service_role (server-side ingestion scripts) can write content
+-- Note: service_role bypasses RLS by default in Supabase, so no
+-- explicit INSERT/UPDATE/DELETE policy is needed for it. The absence
+-- of a policy for those operations means no anon/authenticated user
+-- can write — which is exactly what we want.
