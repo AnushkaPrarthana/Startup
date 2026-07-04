@@ -1,11 +1,27 @@
-﻿/**
+/**
  * reranker.ts
  * -----------
- * Small, local reranker for RAG chunks.
+ * Post-retrieval reranker for RAG chunks.
  *
- * This is intentionally NOT an embedding/vector reranker yet.
- * It gives us a deterministic, beginner-readable way to test whether
- * chunks contain the right signals before we add Supabase pgvector.
+ * Supports two scoring modes selected automatically per-chunk:
+ *
+ * HYBRID MODE (when pgvector `similarities` map is provided via RerankOptions):
+ *   pgvector cosine similarity is the primary signal (55% weight).
+ *   Metadata boosts account for 45%. Keyword hits are a tiny tiebreaker (≤5%).
+ *
+ *   Score = similarity × 0.55   ← how semantically close is this chunk?
+ *         + pedagogical × 0.30  ← how important is this chunk pedagogically?
+ *         + layer_bonus (0.10)  ← is it a preferred layer type?
+ *         + style_bonus (0.05)  ← does it match the student's thinking style?
+ *         + keyword_tiebreaker  ← capped at 0.05 — prevents ties, nothing more
+ *
+ * FALLBACK MODE (no similarities — disk/local path, dev scripts):
+ *   Metadata-only scoring. Used when chunks come from disk rather than Supabase.
+ *
+ *   Score = pedagogical × 5 + layer_bonus(3) + style_bonus(2) + keyword_cap(2)
+ *
+ * Mode is selected per-chunk: if chunk_id is in the `similarities` map →
+ * hybrid mode; otherwise → fallback mode. Mixed pools are handled correctly.
  */
 
 import type { RagChunk } from "../schemas/chunkSchema";
@@ -20,6 +36,12 @@ export type RerankOptions = {
   preferredLayerTypes?: string[];
   preferredThinkingStyle?: string;
   limit?: number;
+  /**
+   * Map of chunk_id → pgvector cosine similarity score (0–1).
+   * Populated by queryRag when chunks come from Supabase match_content_chunks RPC.
+   * When absent for a given chunk, fallback scoring is used for that chunk.
+   */
+  similarities?: Map<string, number>;
 };
 
 const STOP_WORDS = new Set([
@@ -44,57 +66,78 @@ function uniqueTerms(terms: string[]): string[] {
 
 function countOccurrences(haystack: string, needle: string): number {
   if (!needle) return 0;
-
   let count = 0;
   let startIndex = 0;
-
   while (true) {
     const foundIndex = haystack.indexOf(needle, startIndex);
     if (foundIndex === -1) break;
     count += 1;
     startIndex = foundIndex + needle.length;
   }
-
   return count;
 }
 
-function scoreChunk(queryTerms: string[], chunk: RagChunk, options: RerankOptions): RankedChunk {
+function scoreChunk(
+  queryTerms: string[],
+  chunk: RagChunk,
+  options: RerankOptions
+): RankedChunk {
   const content = chunk.content.toLowerCase();
   const chunkId = chunk.chunk_id.toLowerCase();
   const matchedTerms: string[] = [];
 
-  let score = 0;
-
+  // ── Keyword analysis (shared by both modes) ───────────────────────────────
+  // Computed first so both branches can use it.
+  let rawKeywordScore = 0;
   for (const term of queryTerms) {
     const contentHits = countOccurrences(content, term);
     const idHits = countOccurrences(chunkId, term);
+    if (contentHits > 0 || idHits > 0) matchedTerms.push(term);
+    rawKeywordScore += contentHits * 0.2 + idHits * 0.3;
+  }
 
-    if (contentHits > 0 || idHits > 0) {
-      matchedTerms.push(term);
+  const similarity = options.similarities?.get(chunk.chunk_id);
+  let score: number;
+
+  if (similarity !== undefined) {
+    // ── HYBRID MODE ───────────────────────────────────────────────────────────
+    // pgvector already ensured semantic relevance. Our job is fine-grained
+    // prioritisation within the candidate set using pedagogical metadata.
+    score = similarity * 0.55
+          + chunk.metadata.pedagogical_weight * 0.30;
+
+    if (options.preferredLayerTypes?.includes(chunk.layer_type)) {
+      score += 0.10;
+    }
+    if (
+      options.preferredThinkingStyle &&
+      chunk.metadata.thinking_style_tag === options.preferredThinkingStyle
+    ) {
+      score += 0.05;
     }
 
-    score += contentHits;
-    score += idHits * 2;
+    // Keyword is only a micro-tiebreaker in hybrid mode
+    score += Math.min(rawKeywordScore * 0.01, 0.05);
+  } else {
+    // ── FALLBACK MODE (no pgvector — disk/local path) ─────────────────────────
+    // pedagogical_weight × 5 is the primary signal when we have no semantic score.
+    score = chunk.metadata.pedagogical_weight * 5;
+
+    if (options.preferredLayerTypes?.includes(chunk.layer_type)) {
+      score += 3;
+    }
+    if (
+      options.preferredThinkingStyle &&
+      chunk.metadata.thinking_style_tag === options.preferredThinkingStyle
+    ) {
+      score += 2;
+    }
+
+    // Keyword is a meaningful signal in fallback mode — cap at 2 pts
+    score += Math.min(rawKeywordScore, 2);
   }
 
-  score += chunk.metadata.pedagogical_weight * 1.5;
-
-  if (options.preferredLayerTypes?.includes(chunk.layer_type)) {
-    score += 3;
-  }
-
-  if (
-    options.preferredThinkingStyle &&
-    chunk.metadata.thinking_style_tag === options.preferredThinkingStyle
-  ) {
-    score += 2;
-  }
-
-  return {
-    chunk,
-    score,
-    matchedTerms: uniqueTerms(matchedTerms),
-  };
+  return { chunk, score, matchedTerms: uniqueTerms(matchedTerms) };
 }
 
 export function rerankChunks(
@@ -105,20 +148,10 @@ export function rerankChunks(
   const queryTerms = uniqueTerms(tokenize(query));
   const limit = options.limit ?? 5;
 
-  if (queryTerms.length === 0) {
-    return chunks
-      .map((chunk) => ({
-        chunk,
-        score: chunk.metadata.pedagogical_weight,
-        matchedTerms: [],
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, limit);
-  }
-
+  // Score all chunks. pedagogical_weight ensures non-zero base scores even
+  // without keyword matches, so no filtering step needed.
   return chunks
     .map((chunk) => scoreChunk(queryTerms, chunk, options))
-    .filter((ranked) => ranked.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 }

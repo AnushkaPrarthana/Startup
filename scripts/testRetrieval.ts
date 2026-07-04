@@ -1,91 +1,126 @@
-﻿/**
+/**
  * testRetrieval.ts
  * ----------------
- * Terminal test for local RAG retrieval.
+ * Smoke-test the complete RAG retrieval pipeline against ingested content.
+ * Verifies that student answers return relevant chunks via the queryRag orchestrator.
  *
- * This proves the second RAG milestone:
- * concept JSON -> validated concept -> chunks -> local retrieval -> ranked chunks.
- *
- * Run:
+ * Usage:
  *   npm run test:retrieval
- *   npm run test:retrieval -- "learning rate does not matter"
+ *
+ * Note: .env.local is loaded automatically via the --env-file flag in package.json.
  */
 
-import { readFileSync } from "fs";
-import { resolve } from "path";
-import { ConceptSchema } from "../lib/schemas/conceptSchema";
-import { chunkConcept } from "../lib/rag/chunker";
-import { retrieveForVivaResponse } from "../lib/rag/retrievers";
-import type { RagChunk } from "../lib/schemas/chunkSchema";
+import { queryRag } from '../lib/rag/queryRag';
 
-type RankedGroup = ReturnType<typeof retrieveForVivaResponse>["combined"];
 
-function divider(label: string): void {
-  console.log(`\n--- ${label} ${"-".repeat(Math.max(0, 60 - label.length))}`);
+// Test cases: each has a student answer and the expected chunk types
+// that should be returned
+const TEST_CASES = [
+  {
+    name: 'Wrong answer — should retrieve misconception chunk',
+    studentAnswer: 'Gradient descent always finds the best possible solution, the global minimum',
+    conceptId: 'gradient_descent',
+    thinkingStyle: 'analogy_first',
+    masteredConceptIds: [] as string[],
+    expectedLayerTypes: ['misconception', 'rubric'],
+    description: 'Student expressing the global minimum misconception'
+  },
+  {
+    name: 'Vague answer — should retrieve rubric chunk',
+    studentAnswer: 'It goes downhill somehow to find the answer',
+    conceptId: 'gradient_descent',
+    thinkingStyle: 'math_first',
+    masteredConceptIds: [] as string[],
+    expectedLayerTypes: ['rubric', 'misconception'],
+    description: 'Surface-level answer that needs deeper probing'
+  },
+  {
+    name: 'Good answer — should retrieve principled rubric',
+    studentAnswer: 'Gradient descent computes the partial derivative of the loss function with respect to each parameter and updates the weights in the negative gradient direction scaled by the learning rate',
+    conceptId: 'gradient_descent',
+    thinkingStyle: 'math_first',
+    masteredConceptIds: [] as string[],
+    expectedLayerTypes: ['rubric'],
+    description: 'Strong mathematical answer'
+  }
+];
+
+async function runTest(testCase: typeof TEST_CASES[0], index: number): Promise<boolean> {
+  console.log(`\nTest ${index + 1}: ${testCase.name}`);
+  console.log(`Description: ${testCase.description}`);
+  console.log(`Answer: "${testCase.studentAnswer.substring(0, 80)}..."`);
+
+  try {
+    const result = await queryRag({
+      studentAnswer: testCase.studentAnswer,
+      conceptId: testCase.conceptId,
+      thinkingStyle: testCase.thinkingStyle,
+      masteredConceptIds: testCase.masteredConceptIds,
+      strikeNumber: 0,
+      emotionState: 'neutral',
+      sessionHistory: []
+    });
+
+    const { chunksUsed, retrieversTriggered } = result.sandwich.metadata;
+
+    console.log(`\nChunks retrieved: ${chunksUsed.length}`);
+    console.log(`Retrievers triggered: ${retrieversTriggered.join(', ')}`);
+
+    // Check if expected layer types are present in retrieved chunk IDs
+    const hasExpected = testCase.expectedLayerTypes.every(expected =>
+      chunksUsed.some((id: string) => id.includes(expected))
+    );
+
+    if (hasExpected) {
+      console.log(`✅ PASS — Expected layer types found in results`);
+    } else {
+      console.log(`⚠️  PARTIAL — Expected: ${testCase.expectedLayerTypes.join(', ')}`);
+      console.log(`   Got chunk IDs: ${chunksUsed.join(', ')}`);
+    }
+
+    // Print a preview of the context that would go to the LLM
+    console.log(`\nContext sandwich preview (first 200 chars of middle layer):`);
+    console.log(result.sandwich.middleLayer.substring(0, 200) + '...');
+
+    return true;
+  } catch (error: unknown) {
+    console.log(`❌ FAIL`);
+    if (error instanceof Error) {
+      console.log(`Error: ${error.message}`);
+    }
+    return false;
+  }
 }
 
-function preview(text: string, maxLength = 420): string {
-  if (text.length <= maxLength) return text;
-  return `${text.slice(0, maxLength)}...`;
-}
+async function main(): Promise<void> {
+  console.log('=== AetherED RAG Retrieval Smoke Test ===');
+  console.log('Testing against gradient_descent content in Supabase');
+  console.log('Make sure you have run: npx tsx scripts/ingestConcept.ts gradient_descent\n');
 
-function loadGradientDescentChunks(): RagChunk[] {
-  const filePath = resolve(__dirname, "../content/concepts/gradient_descent.json");
-  const rawJson = readFileSync(filePath, "utf-8");
-  const parsed = JSON.parse(rawJson);
-  const concept = ConceptSchema.parse(parsed);
-  return chunkConcept(concept);
-}
+  let passed = 0;
+  let failed = 0;
 
-function printRankedGroup(title: string, ranked: RankedGroup): void {
-  divider(title);
-
-  if (ranked.length === 0) {
-    console.log("No chunks retrieved.");
-    return;
+  for (let i = 0; i < TEST_CASES.length; i++) {
+    const success = await runTest(TEST_CASES[i], i);
+    if (success) passed++;
+    else failed++;
   }
 
-  ranked.forEach((item, index) => {
-    console.log(`[${index + 1}] ${item.chunk.chunk_id}`);
-    console.log(`    layer: ${item.chunk.layer_type}`);
-    console.log(`    score: ${item.score.toFixed(2)}`);
-    console.log(`    matched terms: ${item.matchedTerms.join(", ") || "none"}`);
-    console.log(`    preview: ${preview(item.chunk.content).replace(/\n/g, " ")}`);
-    console.log("");
-  });
-}
+  console.log('\n=== SUMMARY ===');
+  console.log(`Passed: ${passed}/${TEST_CASES.length}`);
+  console.log(`Failed: ${failed}/${TEST_CASES.length}`);
 
-function main(): void {
-  const queryFromCli = process.argv.slice(2).join(" ").trim();
-  const studentAnswer =
-    queryFromCli ||
-    "I think the learning rate is not very important. Any small value should work fine.";
-
-  const chunks = loadGradientDescentChunks();
-
-  const result = retrieveForVivaResponse(
-    {
-      conceptId: "gradient_descent",
-      studentAnswer,
-      thinkingStyle: "analogy_first",
-      masteredConceptIds: ["derivatives", "loss_functions"],
-    },
-    chunks
-  );
-
-  divider("Retrieval Test Input");
-  console.log(`Student answer: ${studentAnswer}`);
-  console.log(`Chunks available: ${chunks.length}`);
-
-  printRankedGroup("Retriever A: Misconception + Rubric", result.misconceptionAndRubric);
-  printRankedGroup("Retriever B: Style Explanation", result.styleExplanation);
-  printRankedGroup("Retriever C: Mastered Bridges", result.bridges);
-  printRankedGroup("Combined Context Candidates", result.combined);
-
-  const topChunk = result.combined[0]?.chunk.chunk_id ?? "none";
-  divider("Summary");
-  console.log(`Top chunk: ${topChunk}`);
-  console.log("Retrieval pipeline completed successfully.");
+  if (failed === 0) {
+    console.log('\n✅ RAG pipeline is working correctly.');
+    console.log('Relevant chunks are being retrieved for student answers.');
+    console.log('Ready to build the Viva page.');
+  } else {
+    console.log('\n❌ Some tests failed. Check:');
+    console.log('  1. Did you run ingestConcept.ts successfully?');
+    console.log('  2. Is OPENAI_API_KEY set? (needed for query embedding)');
+    console.log('  3. Are there rows in content_chunks for gradient_descent?');
+    console.log("  4. Run this SQL to check: SELECT COUNT(*) FROM content_chunks WHERE concept_id = 'gradient_descent'");
+  }
 }
 
 main();

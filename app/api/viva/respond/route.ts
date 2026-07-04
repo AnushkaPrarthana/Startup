@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
 
     const sessionHistory: Message[] = vivaSession.session_history ?? [];
     const scoresMetadata: QuestionScore[] = vivaSession.scores_metadata ?? [];
-    const thinkingStyle: string = vivaSession.thinking_style ?? 'analogy';
+    const thinkingStyle: string = vivaSession.thinking_style ?? 'analogy_first';
     const currentVersion: number = vivaSession.version; // Fix 2: captured for optimistic lock
 
     // Step 4: Load questions and rubric from the concept JSON file
