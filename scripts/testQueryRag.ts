@@ -87,10 +87,11 @@ async function main(): Promise<void> {
         tc.strikeNumber > 0
           ? [
               {
+                turn_id: "turn-001",
                 role: "tutor",
                 content: "Tell me what you understand about this concept.",
               },
-              { role: "student", content: tc.studentAnswer },
+              { turn_id: "turn-002", role: "student", content: tc.studentAnswer },
             ]
           : [],
     });

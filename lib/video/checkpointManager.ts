@@ -8,12 +8,7 @@
  * needs a userId, conceptId, and a percentage number.
  */
 
-import { createClient } from "@supabase/supabase-js";
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL || "",
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
-);
+import { supabaseAdmin } from "@/lib/db/supabaseClient";
 
 /**
  * Record a video watch checkpoint for a student.
@@ -31,7 +26,7 @@ export async function recordCheckpoint(
   conceptId: string,
   percentageWatched: number
 ): Promise<{ success: boolean }> {
-  const { error } = await supabase.from("video_checkpoints").insert({
+  const { error } = await supabaseAdmin.from("video_checkpoints").insert({
     user_id: userId,
     concept_id: conceptId,
     percentage_watched: percentageWatched,
@@ -60,7 +55,7 @@ export async function checkIfVivaUnlocked(
   userId: string,
   conceptId: string
 ): Promise<boolean> {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("video_checkpoints")
     .select("id")
     .eq("user_id", userId)
@@ -89,7 +84,7 @@ export async function getWatchProgress(
   userId: string,
   conceptId: string
 ): Promise<number> {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseAdmin
     .from("video_checkpoints")
     .select("percentage_watched")
     .eq("user_id", userId)

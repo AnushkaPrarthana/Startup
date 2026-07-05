@@ -1,9 +1,10 @@
 import { NextRequest } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { supabase } from '@/lib/db/supabaseClient';
+import { supabase, supabaseAdmin } from '@/lib/db/supabaseClient';
 import { callGroqLLM, type ChatMessage } from '@/lib/ai/llmClient';
 import type { Message } from '@/lib/rag/contextBuilder';
+import { updateMastery, type VivaScore } from '@/lib/mastery/masteryUpdate';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -20,16 +21,6 @@ interface VivaSessionRow {
 
 interface ContentChunkRow {
   content: string;
-}
-
-interface VivaScore {
-  understanding_depth: string;
-  mastery_score: number;
-  thinking_style: string;
-  misconceptions_detected: string[];
-  confidence_gap: string;
-  path_recommendation: string;
-  evidence: string;
 }
 
 // ─── Scoring System Prompt ────────────────────────────────────────────────────
@@ -92,8 +83,8 @@ export async function POST(request: NextRequest) {
 
     const userId = session.user.id;
 
-    // Step 3: Load full session from viva_sessions
-    const { data: sessionData, error: sessionError } = await supabase
+    // Step 3: Load full session from viva_sessions using supabaseAdmin
+    const { data: sessionData, error: sessionError } = await supabaseAdmin
       .from('viva_sessions')
       .select('id, student_id, session_history')
       .eq('id', sessionId)
@@ -162,8 +153,8 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: 'Internal server error' }, { status: 500 });
     }
 
-    // Step 7: Update viva_sessions with the final score
-    const { error: updateError } = await supabase
+    // Step 7: Update viva_sessions with the final score using supabaseAdmin
+    const { error: updateError } = await supabaseAdmin
       .from('viva_sessions')
       .update({
         status: 'completed',
@@ -177,6 +168,16 @@ export async function POST(request: NextRequest) {
       console.error(
         '[POST /api/viva/score] Failed to persist score to viva_sessions:',
         updateError
+      );
+    }
+
+    // Step 7.5: Update student's mastery model and space repetition schedule
+    try {
+      await updateMastery(userId, conceptId, parsedScore);
+    } catch (masteryErr) {
+      console.error(
+        '[POST /api/viva/score] Failed to update student model mastery:',
+        masteryErr
       );
     }
 

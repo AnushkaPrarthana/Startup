@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
+import { randomUUID } from 'crypto';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { supabase } from '@/lib/db/supabaseClient';
+import { supabase, supabaseAdmin } from '@/lib/db/supabaseClient';
 import { queryRag } from '@/lib/rag/queryRag';
 import { callGroqLLM, type ChatMessage } from '@/lib/ai/llmClient';
 import { detectEmotion } from '@/lib/cognition/detectEmotion';
@@ -32,6 +33,7 @@ interface VivaSessionRow {
   scores_metadata: QuestionScore[];
   thinking_style: string | null;
   emotion_state: string | null;
+  version: number; // Fix 2: optimistic lock — read on every request, included in every UPDATE
 }
 
 interface QuestionScore {
@@ -125,11 +127,11 @@ export async function POST(request: NextRequest) {
 
     const userId = session.user.id;
 
-    // Step 3: Load the current Viva session from Supabase
-    const { data: sessionData, error: sessionError } = await supabase
+    // Step 3: Load the current Viva session from Supabase using supabaseAdmin
+    const { data: sessionData, error: sessionError } = await supabaseAdmin
       .from('viva_sessions')
       .select(
-        'id, student_id, concept_id, status, strike_number, session_history, scores_metadata, thinking_style, emotion_state'
+        'id, student_id, concept_id, status, strike_number, session_history, scores_metadata, thinking_style, emotion_state, version'
       )
       .eq('id', sessionId)
       .eq('student_id', userId)
@@ -148,6 +150,7 @@ export async function POST(request: NextRequest) {
     const sessionHistory: Message[] = vivaSession.session_history ?? [];
     const scoresMetadata: QuestionScore[] = vivaSession.scores_metadata ?? [];
     const thinkingStyle: string = vivaSession.thinking_style ?? 'analogy';
+    const currentVersion: number = vivaSession.version; // Fix 2: captured for optimistic lock
 
     // Step 4: Load questions and rubric from the concept JSON file
     const questions = await loadVivaQuestions(conceptId);
@@ -277,11 +280,12 @@ Return JSON:
         probeText = rawProbeResponse;
       }
 
-      // 5e. Update session history: append the student's main answer + the probe
+      // 5e. Update session history: append the student's main answer + the probe.
+      //     Fix 3: each new message gets a unique turn_id UUID.
       const newHistory: Message[] = [
         ...sessionHistory,
-        { role: 'user', content: studentAnswer },
-        { role: 'assistant', content: probeText },
+        { turn_id: randomUUID(), role: 'user',      content: studentAnswer },
+        { turn_id: randomUUID(), role: 'assistant', content: probeText },
       ];
 
       // Store the quality temporarily in scores_metadata (probe answer will be added later)
@@ -296,15 +300,27 @@ Return JSON:
 
       const updatedScores = [...scoresMetadata, partialScore];
 
-      await supabase
+      // Fix 2: optimistic lock — only update if version hasn't changed since we read it.
+      //   If a concurrent request already wrote to this session, count === 0 → 409.
+      const { data: phaseAUpdated, error: phaseAError } = await supabaseAdmin
         .from('viva_sessions')
         .update({
           session_history: newHistory,
           scores_metadata: updatedScores,
           emotion_state: emotion,
+          version: currentVersion + 1,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', sessionId);
+        .eq('id', sessionId)
+        .eq('version', currentVersion)
+        .select('id');
+
+      if (phaseAError || !phaseAUpdated || phaseAUpdated.length === 0) {
+        return Response.json(
+          { error: 'Session was modified concurrently. Please retry.' },
+          { status: 409 }
+        );
+      }
 
       return Response.json(
         {
@@ -334,24 +350,36 @@ Return JSON:
         updatedScores[updatedScores.length - 1].student_probe_answer = studentAnswer;
       }
 
-      // 6b. Append the student's probe answer to history
+      // 6b. Append the student's probe answer to history.
+      //     Fix 3: stamp a turn_id on the new user message.
       const newHistory: Message[] = [
         ...sessionHistory,
-        { role: 'user', content: studentAnswer },
+        { turn_id: randomUUID(), role: 'user', content: studentAnswer },
       ];
 
       if (isLastQuestion) {
-        // All questions answered — mark session as completed
-        await supabase
+        // All questions answered — mark session as completed.
+        // Fix 2: version-locked update.
+        const { data: lastUpdated, error: lastError } = await supabaseAdmin
           .from('viva_sessions')
           .update({
             session_history: newHistory,
             scores_metadata: updatedScores,
             status: 'completed',
+            version: currentVersion + 1,
             completed_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           })
-          .eq('id', sessionId);
+          .eq('id', sessionId)
+          .eq('version', currentVersion)
+          .select('id');
+
+        if (lastError || !lastUpdated || lastUpdated.length === 0) {
+          return Response.json(
+            { error: 'Session was modified concurrently. Please retry.' },
+            { status: 409 }
+          );
+        }
 
         return Response.json(
           {
@@ -368,20 +396,30 @@ Return JSON:
         );
       }
 
-      // 6c. Load the next main question
+      // 6c. Load the next main question.
+      //     Fix 3: stamp a turn_id on the next assistant message.
       const nextQuestion = questions[nextQuestionIndex];
+      newHistory.push({ turn_id: randomUUID(), role: 'assistant', content: nextQuestion.question });
 
-      // Append the next main question as an assistant message
-      newHistory.push({ role: 'assistant', content: nextQuestion.question });
-
-      await supabase
+      // Fix 2: version-locked update.
+      const { data: nextUpdated, error: nextError } = await supabaseAdmin
         .from('viva_sessions')
         .update({
           session_history: newHistory,
           scores_metadata: updatedScores,
+          version: currentVersion + 1,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', sessionId);
+        .eq('id', sessionId)
+        .eq('version', currentVersion)
+        .select('id');
+
+      if (nextError || !nextUpdated || nextUpdated.length === 0) {
+        return Response.json(
+          { error: 'Session was modified concurrently. Please retry.' },
+          { status: 409 }
+        );
+      }
 
       return Response.json(
         {

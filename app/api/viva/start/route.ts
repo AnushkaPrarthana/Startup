@@ -1,7 +1,8 @@
 import { NextRequest } from 'next/server';
+import { randomUUID } from 'crypto';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { supabase } from '@/lib/db/supabaseClient';
+import { supabase, supabaseAdmin } from '@/lib/db/supabaseClient';
 import { checkIfVivaUnlocked } from '@/lib/video/checkpointManager';
 import { getStudentThinkingStyle } from '@/lib/db/queries';
 import {
@@ -59,17 +60,57 @@ export async function POST(request: NextRequest) {
     const rawThinkingStyle = await getStudentThinkingStyle(userId);
     const thinkingStyle: string = rawThinkingStyle ?? 'analogy';
 
-    // Step 6: Create a new Viva session record in Supabase
+    // Step 6 (Fix 4): Guard against duplicate active sessions.
+    //   If the student double-taps "Start Viva" or the browser retries the request,
+    //   we return the existing active session rather than inserting a second one.
+    //   The DB also enforces this via the partial unique index
+    //   one_active_viva_per_student_concept (migration 007).
+    const { data: existingSession } = await supabaseAdmin
+      .from('viva_sessions')
+      .select('id, session_history, thinking_style')
+      .eq('student_id', userId)
+      .eq('concept_id', conceptId)
+      .eq('status', 'active')
+      .maybeSingle();
+
+    if (existingSession) {
+      // Active session already exists — return it so the client can resume
+      const existingHistory = existingSession.session_history ?? [];
+      const resumeQuestion =
+        existingHistory.length > 0
+          ? existingHistory[existingHistory.length - 1].content
+          : firstQuestion;
+      const currentQuestionIndex = Math.floor(existingHistory.length / 4);
+
+      return Response.json(
+        {
+          success: true,
+          sessionId: existingSession.id,
+          conceptId,
+          firstQuestion: resumeQuestion,
+          thinkingStyle: existingSession.thinking_style ?? thinkingStyle,
+          totalQuestions,
+          currentQuestionIndex,
+          resumed: true, // flag so the frontend knows this is a resumed session
+        },
+        { status: 200 }
+      );
+    }
+
+    // Step 7: Create a new Viva session record in Supabase.
     //   session_history starts with the first hardcoded question as an assistant message.
+    //   Each message carries a turn_id UUID (Fix 3) for deduplication and auditing.
     //   scores_metadata is an empty array that will be populated per-question.
-    const { data: sessionData, error: sessionError } = await supabase
+    const { data: sessionData, error: sessionError } = await supabaseAdmin
       .from('viva_sessions')
       .insert({
         student_id: userId,
         concept_id: conceptId,
         status: 'active',
         strike_number: 0,
-        session_history: [{ role: 'assistant', content: firstQuestion }],
+        session_history: [
+          { turn_id: randomUUID(), role: 'assistant', content: firstQuestion },
+        ],
         scores_metadata: [],
         emotion_state: 'neutral',
         thinking_style: thinkingStyle,
@@ -84,7 +125,7 @@ export async function POST(request: NextRequest) {
     }
     const sessionId: string = sessionData.id;
 
-    // Step 7: Return success response
+    // Step 8: Return success response
     return Response.json(
       {
         success: true,

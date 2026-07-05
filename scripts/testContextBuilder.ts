@@ -12,10 +12,14 @@
 
 import { readFileSync } from "fs";
 import { resolve } from "path";
+import { fileURLToPath } from "url";
 import { ConceptSchema } from "../lib/schemas/conceptSchema";
 import { chunkConcept } from "../lib/rag/chunker";
 import { retrieveForVivaResponse } from "../lib/rag/retrievers";
 import { buildContextSandwich } from "../lib/rag/contextBuilder";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = resolve(__filename, "..");
 
 function main() {
   const conceptPath = resolve(__dirname, "../content/concepts/gradient_descent.json");
@@ -51,8 +55,8 @@ function main() {
     emotionalState: "frustrated",
     strikeNumber: 2,
     sessionHistory: [
-      { role: "tutor", content: "What do you think is the role of the learning rate?" },
-      { role: "student", content: "I think the learning rate is not very important. Any small number works." }
+      { turn_id: "turn-001", role: "tutor", content: "What do you think is the role of the learning rate?" },
+      { turn_id: "turn-002", role: "student", content: "I think the learning rate is not very important. Any small number works." }
     ],
     retrievalResult,
   });

@@ -6,7 +6,7 @@
 // review using SM-2 simplified, and persists detected misconceptions.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { supabase } from '@/lib/db/supabaseClient';
+import { supabaseAdmin } from '@/lib/db/supabaseClient';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -79,7 +79,7 @@ export async function updateMastery(
     const delta = calculateDelta(vivaScore.understanding_depth);
 
     // Step 2: Get current mastery from student_model
-    const { data: existingRow, error: fetchError } = await supabase
+    const { data: existingRow, error: fetchError } = await supabaseAdmin
       .from('student_model')
       .select('user_id, concept_id, mastery_probability, viva_count')
       .eq('user_id', userId)
@@ -104,7 +104,7 @@ export async function updateMastery(
     // Step 5: Upsert student_model record
     const now = new Date().toISOString();
 
-    const { error: upsertError } = await supabase
+    const { error: upsertError } = await supabaseAdmin
       .from('student_model')
       .upsert(
         {
@@ -136,7 +136,7 @@ export async function updateMastery(
         })
       );
 
-      const { error: misconceptionError } = await supabase
+      const { error: misconceptionError } = await supabaseAdmin
         .from('misconception_registry')
         .upsert(misconceptionRows, { onConflict: 'user_id,concept_id,misconception' });
 

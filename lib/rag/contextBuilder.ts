@@ -13,6 +13,7 @@
 import type { RankedChunk } from "./reranker";
 
 export interface Message {
+  turn_id: string; // UUID stamped when the message is first appended — used for dedup and audit
   role: "student" | "tutor" | "assistant" | "user";
   content: string;
 }
