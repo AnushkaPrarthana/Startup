@@ -1,4 +1,4 @@
-﻿/**
+/**
  * retrievers.ts
  * -------------
  * Local, deterministic retrievers for the first RAG milestone.
@@ -16,6 +16,12 @@ export type RetrievalInput = {
   studentAnswer: string;
   thinkingStyle?: string;
   masteredConceptIds?: string[];
+  /**
+   * Map of chunk_id → pgvector cosine similarity (0–1).
+   * Passed through from queryRag to enable hybrid scoring in the reranker.
+   * Absent on the disk/local fallback path.
+   */
+  similarities?: Map<string, number>;
 };
 
 export type RetrievalResult = {
@@ -24,6 +30,30 @@ export type RetrievalResult = {
   bridges: RankedChunk[];
   combined: RankedChunk[];
 };
+
+// ─── Thinking Style Normalizer ────────────────────────────────────
+
+/**
+ * Normalizes any short-form thinking style name to the canonical
+ * tag used in chunk metadata (set by chunker.ts).
+ *
+ * This bridges the gap between:
+ *   - API / DB values: "analogy", "math", "visual", etc.
+ *   - Chunk metadata tags: "analogy_first", "math_first", "visual_first", etc.
+ *
+ * Unknown values are returned unchanged so custom tags still work.
+ */
+export function normalizeThinkingStyle(style: string): string {
+  const map: Record<string, string> = {
+    analogy:  'analogy_first',
+    math:     'math_first',
+    systems:  'systems_first',
+    code:     'code_first',
+    visual:   'visual_first',
+  };
+  return map[style.toLowerCase()] ?? style;
+}
+
 
 function chunksForConcept(chunks: RagChunk[], conceptId: string): RagChunk[] {
   return chunks.filter((chunk) => chunk.concept_id === conceptId);
@@ -59,6 +89,7 @@ export function retrieveMisconceptionAndRubric(
   return rerankChunks(input.studentAnswer, candidates, {
     preferredLayerTypes: ["misconception", "scoring_rubric"],
     limit: 4,
+    similarities: input.similarities,
   });
 }
 
@@ -73,8 +104,10 @@ export function retrieveStyleExplanation(
   const explanationChunks = chunksByLayer(conceptChunks, ["explanation"]);
 
   if (input.thinkingStyle) {
+    // Normalize before exact match: "analogy" → "analogy_first" etc.
+    const normalizedStyle = normalizeThinkingStyle(input.thinkingStyle);
     const exact = explanationChunks.find(
-      (chunk) => chunk.metadata.thinking_style_tag === input.thinkingStyle
+      (chunk) => chunk.metadata.thinking_style_tag === normalizedStyle
     );
 
     if (exact) {
@@ -82,7 +115,7 @@ export function retrieveStyleExplanation(
         {
           chunk: exact,
           score: 10 + exact.metadata.pedagogical_weight,
-          matchedTerms: [input.thinkingStyle],
+          matchedTerms: [normalizedStyle],
         },
       ];
     }
@@ -90,6 +123,7 @@ export function retrieveStyleExplanation(
 
   return rerankChunks(input.studentAnswer, explanationChunks, {
     limit: 1,
+    similarities: input.similarities,
   });
 }
 
@@ -109,6 +143,7 @@ export function retrieveMasteredBridges(
   return rerankChunks(input.studentAnswer, bridgeChunks, {
     preferredLayerTypes: ["bridge"],
     limit: 2,
+    similarities: input.similarities,
   });
 }
 

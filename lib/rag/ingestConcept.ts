@@ -11,7 +11,7 @@ import { readFileSync, existsSync } from "fs";
 import { resolve } from "path";
 import { ConceptSchema, type Concept } from "../schemas/conceptSchema";
 import { chunkConcept } from "./chunker";
-import { generateEmbedding } from "../ai/embeddingClient";
+import { generateEmbeddings } from "../ai/embeddingClient";
 import { supabaseAdmin } from "../db/supabaseClient";
 
 interface IngestionResult {
@@ -28,18 +28,25 @@ export async function ingestConcept(concept: Concept): Promise<IngestionResult> 
   console.log(`\n[Ingestion] Starting ingestion for concept "${concept.name}" (${concept.concept_id})`);
   console.log(`[Ingestion] Chunker generated ${chunks.length} chunks.`);
 
+  // ── Batch all embeddings in a single API call ────────────────────────────
+  // Previously: N sequential calls with 1-second delays between each.
+  // Now: 1 call returning all N embeddings. Fallback to sequential if it fails.
+  console.log(`[Ingestion] Batch-embedding ${chunks.length} chunks in a single API call...`);
+  const embeddings = await generateEmbeddings(chunks.map((c) => c.content));
+  console.log(`[Ingestion] Received ${embeddings.length} embeddings.`);
+
   let ingestedCount = 0;
 
-  // Process chunks sequentially to respect OpenAI rate limits and show clean progress
+  // ── Upsert each chunk with its pre-computed embedding ───────────────────
   for (let i = 0; i < chunks.length; i++) {
     const chunk = chunks[i];
+    const embedding = embeddings[i];
+
     console.log(
-      `[Ingestion] [${i + 1}/${chunks.length}] Generating embedding for chunk "${chunk.chunk_id}" (Layer ${chunk.layer_number}: ${chunk.layer_type})...`
+      `[Ingestion] [${i + 1}/${chunks.length}] Upserting chunk "${chunk.chunk_id}" (Layer ${chunk.layer_number}: ${chunk.layer_type})...`
     );
 
     try {
-      const embedding = await generateEmbedding(chunk.content);
-
       const dbRow = {
         concept_id: chunk.concept_id,
         chunk_id: chunk.chunk_id,
@@ -51,8 +58,6 @@ export async function ingestConcept(concept: Concept): Promise<IngestionResult> 
         updated_at: new Date().toISOString(),
       };
 
-      // Upsert into Supabase content_chunks table.
-      // We match on `chunk_id` to ensure idempotency.
       const { error } = await supabaseAdmin
         .from("content_chunks")
         .upsert(dbRow, { onConflict: "chunk_id" });
@@ -63,8 +68,8 @@ export async function ingestConcept(concept: Concept): Promise<IngestionResult> 
 
       ingestedCount++;
     } catch (error) {
-      console.error(`[Ingestion] Failed to process chunk "${chunk.chunk_id}":`, error);
-      throw error; // Fail fast so the user knows ingestion is incomplete
+      console.error(`[Ingestion] Failed to upsert chunk "${chunk.chunk_id}":`, error);
+      throw error;
     }
   }
 

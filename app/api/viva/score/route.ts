@@ -28,6 +28,8 @@ interface ContentChunkRow {
 const DEFAULT_RUBRIC =
   'Evaluate understanding depth as wrong, surface, conceptual, or principled based on the student responses.';
 
+type MasterySyncStatus = 'synced' | 'failed';
+
 function buildScoringPrompt(transcript: string, rubric: string, conceptId: string): string {
   return `You are an expert educational assessment engine for an AI-powered Viva (oral exam) platform.
 
@@ -52,6 +54,38 @@ Return ONLY a valid JSON object with no markdown fences or extra text, matching 
   "path_recommendation": "<actionable next step for this student, e.g. rewatch video section X, review prerequisite Y>",
   "evidence": "<one or two direct quotes from the transcript that most strongly support your mastery_score>"
 }`;
+}
+
+/**
+ * Retries updateMastery up to 3 times with a brief wait between attempts.
+ * Treats both thrown errors and { updated: false } as failure.
+ */
+async function updateMasteryWithRetry(
+  userId: string,
+  conceptId: string,
+  vivaScore: VivaScore
+): Promise<{ newMasteryProbability: number; updated: boolean }> {
+  const maxAttempts = 3;
+  const delayMs = 200;
+  let lastError: any = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const result = await updateMastery(userId, conceptId, vivaScore);
+      if (result.updated) {
+        return result;
+      }
+      lastError = new Error('updateMastery returned updated: false');
+    } catch (err) {
+      lastError = err;
+    }
+
+    if (attempt < maxAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+
+  throw lastError || new Error('updateMastery failed after retries');
 }
 
 // ─── Route Handler ────────────────────────────────────────────────────────────
@@ -103,7 +137,7 @@ export async function POST(request: NextRequest) {
       .from('content_chunks')
       .select('content')
       .eq('concept_id', conceptId)
-      .eq('layer_type', 'rubric')
+      .eq('layer_type', 'scoring_rubric')
       .limit(1)
       .single();
 
@@ -172,13 +206,34 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 7.5: Update student's mastery model and space repetition schedule
+    let masterySyncStatus: MasterySyncStatus = 'synced';
     try {
-      await updateMastery(userId, conceptId, parsedScore);
+      await updateMasteryWithRetry(userId, conceptId, parsedScore);
     } catch (masteryErr) {
       console.error(
-        '[POST /api/viva/score] Failed to update student model mastery:',
+        '[POST /api/viva/score] Failed to update student model mastery after retries:',
         masteryErr
       );
+      masterySyncStatus = 'failed';
+
+      // Update viva_sessions.score_details to include sync failure details
+      const { error: sessionUpdateError } = await supabaseAdmin
+        .from('viva_sessions')
+        .update({
+          score_details: {
+            ...parsedScore,
+            mastery_sync_status: 'failed',
+            mastery_sync_error: 'updateMastery failed after retries',
+          },
+        })
+        .eq('id', sessionId);
+
+      if (sessionUpdateError) {
+        console.error(
+          '[POST /api/viva/score] Failed to update viva_sessions with sync failure details:',
+          sessionUpdateError
+        );
+      }
     }
 
     // Step 8: Return score to frontend
@@ -189,6 +244,7 @@ export async function POST(request: NextRequest) {
         conceptId,
         score: parsedScore,
         transcript: transcriptString,
+        masterySyncStatus,
       },
       { status: 200 }
     );
