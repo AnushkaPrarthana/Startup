@@ -1,0 +1,29 @@
+{
+  "concept_id": "m1_intro_ai",
+  "module_id": "module_1",
+  "name": "Introduction to AI & Core Concepts",
+  "cluster": "Module 1 · Foundations",
+  "difficulty": "beginner",
+  "video_ref": "m1_v1",
+  "duration": "18 min",
+  "prerequisite_concept_ids": [],
+  "unlocks_concept_ids": ["m1_prompting"],
+  "summary": "Modern AI is a shift from passive, rule-based software to collaborative intelligence powered by statistical models. AI is an evolutionary spectrum: Machine Learning (pattern recognition & prediction), Generative AI (pattern creation), and Agentic AI (autonomous goal-directed action).",
+  "learning_objectives": [
+    "Explain the core difference between traditional software, Machine Learning, Generative AI, and Agentic AI",
+    "Identify high-value business use cases for AI implementation",
+    "Understand the statistical logic driving modern AI models"
+  ],
+  "key_terms": [
+    "Statistical model",
+    "Machine Learning (ML)",
+    "Generative AI",
+    "Agentic AI",
+    "Execution ROI"
+  ],
+  "key_takeaways": [
+    "Traditional software runs on hardcoded 'if X then Y' rules; AI figures out the rules from data using statistical models.",
+    "ML sorts and predicts, Generative AI creates new content, and Agentic AI plans and takes autonomous multi-step actions.",
+    "The mindset shift: you are no longer just using software — you are delegating tasks to a collaborative partner."
+  ]
+}

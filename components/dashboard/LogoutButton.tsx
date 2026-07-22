@@ -1,6 +1,7 @@
 "use client";
 
 import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { Button } from "@/components/ui/button";
 
 export default function LogoutButton() {
   const handleLogout = async () => {
@@ -11,11 +12,8 @@ export default function LogoutButton() {
   };
 
   return (
-    <button
-      onClick={handleLogout}
-      className="px-4 py-2 border border-gray-200 hover:border-gray-300 rounded-xl text-sm font-semibold text-gray-600 hover:text-gray-900 bg-white hover:bg-gray-50 shadow-sm transition-all"
-    >
+    <Button variant="outline" onClick={handleLogout}>
       Sign Out
-    </button>
+    </Button>
   );
 }

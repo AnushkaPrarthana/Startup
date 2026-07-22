@@ -31,8 +31,9 @@ export async function GET(request: NextRequest) {
     // 3. Get user IP
     const userIp = request.headers.get("x-forwarded-for") || "0.0.0.0";
 
-    // 4. Generate signed URL (mock for now)
-    const result = await generateSignedUrl(conceptId, userIp);
+    // 4. Generate the embed URL. Real (signed Bunny iframe) when a video GUID
+    //    is configured for this concept; mock placeholder otherwise.
+    const result = await generateSignedUrl(conceptId, userIp, variant);
 
     return Response.json(result);
   } catch (error) {

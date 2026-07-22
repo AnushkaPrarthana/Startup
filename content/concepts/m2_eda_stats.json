@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_eda_stats",
+  "module_id": "module_2",
+  "name": "Statistical Foundations & EDA",
+  "cluster": "Module 2 · Fundamentals",
+  "difficulty": "intermediate",
+  "video_ref": "m2_v2",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m2_ml_paradigms"],
+  "unlocks_concept_ids": ["m2_regression"],
+  "summary": "Garbage in, garbage out: data quality decides most of a project's success. Descriptive statistics measure center (mean vs. median — median resists outliers) and spread (variance and standard deviation). Exploratory Data Analysis inspects distributions, missing values, and correlations, then preprocessing handles missing values (deletion/imputation), encodes categories (Label vs. One-Hot), and scales features (Standardization vs. Min-Max) so no feature dominates by sheer magnitude.",
+  "learning_objectives": [
+    "Perform Exploratory Data Analysis to uncover anomalies, missing values, and correlations",
+    "Apply feature scaling and categorical encoding to prepare data for model ingestion"
+  ],
+  "key_terms": [
+    "Mean vs. Median (skew & outliers)",
+    "Variance & Standard Deviation",
+    "Normal distribution",
+    "Missing-value imputation",
+    "Label vs. One-Hot Encoding",
+    "Standardization vs. Min-Max scaling"
+  ],
+  "key_takeaways": [
+    "Compare mean and median to spot skew; the median stays put when an outlier drags the mean.",
+    "Models only understand numbers: Label-encode ordered categories, One-Hot-encode unordered ones to avoid false ordering.",
+    "Scale features (Standardization or Min-Max) so a column like square footage doesn't overpower a column like bedroom count."
+  ]
+}

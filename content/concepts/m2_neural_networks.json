@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_neural_networks",
+  "module_id": "module_2",
+  "name": "Neural Networks & Deep Learning Foundations",
+  "cluster": "Module 2 · Validation & Deep Learning",
+  "difficulty": "advanced",
+  "video_ref": "m2_v7",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m2_validation"],
+  "unlocks_concept_ids": ["m2_deployment"],
+  "summary": "When data isn't linearly separable, we need neural networks. A neuron computes z = Σ(wᵢxᵢ) + b — inputs times weight 'volume knobs' plus a bias. Stacking neurons into dense hidden layers with non-linear activation functions (ReLU, and Softmax for output probabilities) lets the network learn curved boundaries. Training is a loop: forward propagation makes a prediction, a loss function measures error, backpropagation uses the chain rule to compute gradients, and gradient descent updates the weights.",
+  "learning_objectives": [
+    "Explain forward and backward propagation in a dense neural network",
+    "Construct a simple PyTorch/TensorFlow classifier for non-linear data"
+  ],
+  "key_terms": [
+    "Perceptron: z = Σwᵢxᵢ + b",
+    "Dense / fully-connected layers",
+    "ReLU & Softmax activations",
+    "Forward propagation & loss",
+    "Backpropagation & the chain rule",
+    "Learning rate"
+  ],
+  "key_takeaways": [
+    "Without non-linear activations, stacking layers just collapses into one straight line — ReLU is what unlocks curved decision boundaries.",
+    "The training loop is forward pass → loss → backpropagation (chain rule) → weight update via gradient descent.",
+    "Choose classical ML (XGBoost/Random Forest) for tabular data; choose deep learning for unstructured data (images, audio, text) at scale."
+  ]
+}

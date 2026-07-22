@@ -1,39 +1,160 @@
 {
-  "version": "1.0",
-  "description": "Defines the 3 learning modules. Each module groups related concepts and has its own lens choice.",
+  "version": "3.0",
+  "description": "AetherED's 5 learning modules. Vivas are administered at the END of Modules 2, 4, and 5 (module-level Socratic exam). Module 1 is fully authored; Modules 2-5 are scaffolded placeholders to be filled in.",
   "modules": [
     {
       "module_id": "module_1",
-      "name": "Module 1",
-      "description": "TBD — Content will be added when module details are ready",
-      "concept_ids": [],
-      "order": 1
+      "name": "The AI-Native OS & Foundations",
+      "order": 1,
+      "has_viva": false,
+      "total_videos": 9,
+      "parts": [
+        {
+          "part_id": "module_1_part_a",
+          "name": "Foundations & Prompting",
+          "description": "What AI is, how LLMs work, and how to communicate with them effectively",
+          "video_count": 3,
+          "videos": [
+            { "video_id": "m1_v1", "concept_id": "m1_intro_ai", "order": 1, "title": "Introduction to AI & Core Concepts", "duration": "18 min" },
+            { "video_id": "m1_v2", "concept_id": "m1_prompting", "order": 2, "title": "Text-Based AI & Prompt Engineering", "duration": "19 min" },
+            { "video_id": "m1_v3", "concept_id": "m1_advanced_prompting", "order": 3, "title": "Advanced Prompting & Few-Shot Learning", "duration": "19 min" }
+          ]
+        },
+        {
+          "part_id": "module_1_part_b",
+          "name": "The AI Creation Toolkit",
+          "description": "Building with AI: coding, data, images, video, and audio",
+          "video_count": 5,
+          "videos": [
+            { "video_id": "m1_v4", "concept_id": "m1_ai_coding", "order": 4, "title": "AI for Coding & App Generation", "duration": "19 min" },
+            { "video_id": "m1_v5", "concept_id": "m1_data_workflows", "order": 5, "title": "Data & Productivity AI Workflows", "duration": "19 min" },
+            { "video_id": "m1_v6", "concept_id": "m1_image_video", "order": 6, "title": "AI Image & Video Generation", "duration": "19 min" },
+            { "video_id": "m1_v7", "concept_id": "m1_audio_voice", "order": 7, "title": "AI Audio & Voice Generation", "duration": "19 min" },
+            { "video_id": "m1_v8", "concept_id": "m1_multimodal", "order": 8, "title": "Multimodal Creation & Next Steps", "duration": "19 min" }
+          ]
+        },
+        {
+          "part_id": "module_1_part_c",
+          "name": "Capstone",
+          "description": "Build a complete AI workflow end to end",
+          "video_count": 1,
+          "videos": [
+            { "video_id": "m1_v9", "concept_id": "m1_capstone", "order": 9, "title": "Capstone: Building a Complete AI Workflow", "duration": "19 min" }
+          ]
+        }
+      ]
     },
     {
       "module_id": "module_2",
-      "name": "Module 2",
-      "description": "TBD — Content will be added when module details are ready",
-      "concept_ids": [],
-      "order": 2
+      "name": "The Machine Learning Core",
+      "order": 2,
+      "has_viva": true,
+      "viva_concept_id": "module_2_viva",
+      "total_videos": 9,
+      "parts": [
+        {
+          "part_id": "module_2_part_a",
+          "name": "ML Fundamentals & Data",
+          "description": "How machines learn from data, and how to prepare that data for modeling",
+          "video_count": 2,
+          "videos": [
+            { "video_id": "m2_v1", "concept_id": "m2_ml_paradigms", "order": 1, "title": "ML Paradigms: Supervised vs. Unsupervised", "duration": "19 min" },
+            { "video_id": "m2_v2", "concept_id": "m2_eda_stats", "order": 2, "title": "Statistical Foundations & EDA", "duration": "19 min" }
+          ]
+        },
+        {
+          "part_id": "module_2_part_b",
+          "name": "Core Algorithms",
+          "description": "The workhorse algorithms of classical machine learning",
+          "video_count": 3,
+          "videos": [
+            { "video_id": "m2_v3", "concept_id": "m2_regression", "order": 3, "title": "Regression & Classification", "duration": "20 min" },
+            { "video_id": "m2_v4", "concept_id": "m2_ensembles", "order": 4, "title": "Ensembles: Trees, Random Forests & XGBoost", "duration": "19 min" },
+            { "video_id": "m2_v5", "concept_id": "m2_unsupervised", "order": 5, "title": "Clustering & Dimensionality Reduction", "duration": "19 min" }
+          ]
+        },
+        {
+          "part_id": "module_2_part_c",
+          "name": "Validation & Deep Learning",
+          "description": "Proving models generalize, and stepping into neural networks",
+          "video_count": 2,
+          "videos": [
+            { "video_id": "m2_v6", "concept_id": "m2_validation", "order": 6, "title": "Validation, Cross-Validation & Tuning", "duration": "19 min" },
+            { "video_id": "m2_v7", "concept_id": "m2_neural_networks", "order": 7, "title": "Neural Networks & Deep Learning Foundations", "duration": "19 min" }
+          ]
+        },
+        {
+          "part_id": "module_2_part_d",
+          "name": "Deployment & Capstone",
+          "description": "Serving models in production and building an end-to-end system",
+          "video_count": 2,
+          "videos": [
+            { "video_id": "m2_v8", "concept_id": "m2_deployment", "order": 8, "title": "Predictive Pipelines & Deployment", "duration": "19 min" },
+            { "video_id": "m2_v9", "concept_id": "m2_capstone", "order": 9, "title": "Capstone: End-to-End ML System", "duration": "19 min" }
+          ]
+        }
+      ],
+      "viva_after": true
     },
     {
       "module_id": "module_3",
-      "name": "Module 3",
-      "description": "TBD — Content will be added when module details are ready",
-      "concept_ids": [],
-      "order": 3
+      "name": "Advanced Retrieval Systems (RAG) & Evals",
+      "order": 3,
+      "has_viva": false,
+      "total_videos": 0,
+      "parts": [
+        {
+          "part_id": "module_3_part_a",
+          "name": "Retrieval-Augmented Generation",
+          "description": "Content coming soon — embeddings, vector search, retrieval pipelines, evaluation.",
+          "video_count": 0,
+          "videos": []
+        }
+      ]
+    },
+    {
+      "module_id": "module_4",
+      "name": "Autonomous Agents & System Security",
+      "order": 4,
+      "has_viva": true,
+      "total_videos": 0,
+      "parts": [
+        {
+          "part_id": "module_4_part_a",
+          "name": "Autonomous Agents",
+          "description": "Content coming soon — agents, tool use, planning, and system security.",
+          "video_count": 0,
+          "videos": []
+        }
+      ]
+    },
+    {
+      "module_id": "module_5",
+      "name": "Internal Architecture, Specialization & MLOps",
+      "order": 5,
+      "has_viva": true,
+      "total_videos": 0,
+      "parts": [
+        {
+          "part_id": "module_5_part_a",
+          "name": "Architecture & MLOps",
+          "description": "Content coming soon — model internals, specialization, and production MLOps.",
+          "video_count": 0,
+          "videos": []
+        }
+      ]
     }
   ],
-  "lens_variants": {
-    "analogy_first": {
-      "label": "Real-World Story",
-      "emoji": "⭐",
-      "description": "Start with analogies and real examples, then build up to the math"
-    },
-    "math_first": {
-      "label": "Math First",
-      "emoji": "📐",
-      "description": "Lead with equations and derivations, prove everything from first principles"
-    }
-  }
+  "knowledge_tier_starting_points": {
+    "foundations": "module_1_part_a",
+    "ml": "module_2_part_a",
+    "rag": "module_3_part_a",
+    "agents": "module_4_part_a",
+    "mlops": "module_5_part_a"
+  },
+  "viva_after_modules": ["module_2", "module_4", "module_5"],
+  "module_viva_concepts": {
+    "module_2": "module_2_viva"
+  },
+  "total_videos": 18
 }

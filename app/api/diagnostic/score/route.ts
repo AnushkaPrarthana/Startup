@@ -8,8 +8,8 @@ import rubric from '@/content/diagnostic/thinking_style_rubric.json';
 export async function POST(request: NextRequest) {
   try {
     // 1. Auth check with createRouteHandlerClient
-    const cookieStore = cookies();
-    const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+    const cookieStore = await (cookies as any)();
+    const supabase = createRouteHandlerClient({ cookies: (() => cookieStore) as any });
     const { data: { session } } = await supabase.auth.getSession();
     
     if (!session) {
@@ -102,12 +102,13 @@ export async function POST(request: NextRequest) {
       .from('student_model')
       .upsert({
         user_id: userId,
+        concept_id: 'what_is_a_model',
         thinking_style: result.detectedArchetype,
         assigned_track: result.assignedTrack,
         diagnostic_complete: true,
         updated_at: new Date().toISOString()
       }, {
-        onConflict: 'user_id'
+        onConflict: 'user_id,concept_id'
       });
 
     if (studentModelErr) {

@@ -1,0 +1,27 @@
+{
+  "concept_id": "m1_image_video",
+  "module_id": "module_1",
+  "name": "AI Image & Video Generation",
+  "cluster": "Module 1 · Creation Toolkit",
+  "difficulty": "intermediate",
+  "video_ref": "m1_v6",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_intro_ai"],
+  "unlocks_concept_ids": ["m1_multimodal"],
+  "summary": "Diffusion models generate images and video from text. Choosing the right tool depends on the job — Ideogram for text accuracy, Krea for real-time canvas, Midjourney for artistry, Flux for photorealism; Kling and Luma for motion/3D depth, Veo and Runway for studio control.",
+  "learning_objectives": [
+    "Select appropriate visual AI tools based on cost, quality, text accuracy, and motion control",
+    "Construct detailed visual prompts specifying lighting, camera angle, style, and motion"
+  ],
+  "key_terms": [
+    "Diffusion model",
+    "Image tools: Ideogram, Krea, Midjourney, Flux",
+    "Video tools: Kling, Luma, Veo, Runway",
+    "Aspect ratio, camera movement, style"
+  ],
+  "key_takeaways": [
+    "Match the tool to the need: Ideogram=text, Krea=real-time, Midjourney=artistic, Flux=photoreal; Kling=physics, Luma=3D depth, Veo/Runway=studio control.",
+    "Control image output with three dials: text accuracy (quotes), style/medium, and aspect ratio.",
+    "Direct video like a film set: define lighting, camera angle, and camera movement (pan, tilt, zoom, tracking)."
+  ]
+}

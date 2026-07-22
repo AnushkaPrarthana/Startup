@@ -6,45 +6,27 @@ import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { CheckCircle2, SearchX, Sparkles, Calculator } from "lucide-react";
 import LessonClient from "./LessonClient";
 import { getRecommendedStyle, type DeepDiveStyle } from "@/lib/deep_dive/deepDiveRouter";
+import { getConceptMetaFromContent, type ConceptMeta } from "@/lib/concepts/conceptLoader";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { DifficultyDots } from "@/components/ui/difficulty-dots";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { EmptyState } from "@/components/ui/empty-state";
 
 // ─── Page Props ─────────────────────────────────────────────────────────────
 
 interface PageProps {
   params: { conceptId: string };
-}
-
-// ─── Difficulty Dots Helper ─────────────────────────────────────────────────
-
-function DifficultyDots({ level }: { level: number }) {
-  return (
-    <div className="flex items-center gap-1">
-      {Array.from({ length: 5 }, (_, i) => (
-        <span
-          key={i}
-          className={`inline-block w-2.5 h-2.5 rounded-full ${
-            i < level ? "bg-blue-600" : "bg-gray-300"
-          }`}
-        />
-      ))}
-    </div>
-  );
-}
-
-// ─── Progress Bar Helper ────────────────────────────────────────────────────
-
-function ProgressBar({ percentage }: { percentage: number }) {
-  const clamped = Math.min(100, Math.max(0, percentage));
-
-  return (
-    <div className="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
-      <div
-        className="h-full rounded-full bg-blue-600 transition-all duration-300"
-        style={{ width: `${clamped}%` }}
-      />
-    </div>
-  );
 }
 
 // ─── Server Page Component ──────────────────────────────────────────────────
@@ -65,238 +47,227 @@ export default async function LearnConceptPage({ params }: PageProps) {
   }
 
   // ── Fetch concept metadata ──
-  const { data: concept, error: conceptError } = await supabase
-    .from("concepts")
-    .select("name, cluster, difficulty, prerequisite_ids")
-    .eq("concept_id", conceptId)
-    .limit(1)
-    .single();
+  // Concepts are authored in JSON (the `concepts` DB table is empty in this
+  // deployment), so resolve from content first — that's a synchronous, zero
+  // round-trip lookup. Only fall back to the DB table if JSON has no entry.
+  let concept: ConceptMeta | null = getConceptMetaFromContent(conceptId);
 
-  if (conceptError || !concept) {
+  if (!concept) {
+    const { data: dbConcept } = await supabase
+      .from("concepts")
+      .select("name, cluster, difficulty, prerequisite_ids")
+      .eq("concept_id", conceptId)
+      .limit(1)
+      .maybeSingle();
+
+    if (dbConcept) {
+      concept = {
+        name: (dbConcept as { name: string }).name,
+        cluster: (dbConcept as { cluster: string }).cluster,
+        difficulty: (dbConcept as { difficulty: number }).difficulty,
+        prerequisite_ids:
+          (dbConcept as { prerequisite_ids: string[] | null })
+            .prerequisite_ids ?? [],
+      };
+    }
+  }
+
+  if (!concept) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">
-            Concept not found
-          </h1>
-          <p className="text-gray-500 mb-6">
-            The concept &ldquo;{conceptId}&rdquo; does not exist.
-          </p>
-          <Link
-            href="/dashboard"
-            className="text-blue-600 hover:text-blue-700 font-medium"
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <EmptyState
+          icon={SearchX}
+          title="Concept not found"
+          description={`The concept "${conceptId}" does not exist.`}
+        >
+          <Button
+            variant="link"
+            className="mt-2"
+            nativeButton={false}
+            render={<Link href="/dashboard" />}
           >
             ← Back to Dashboard
-          </Link>
-        </div>
+          </Button>
+        </EmptyState>
       </div>
     );
   }
 
-  const { name, cluster, difficulty, prerequisite_ids } = concept as {
-    name: string;
-    cluster: string;
-    difficulty: number;
-    prerequisite_ids: string[] | null;
-  };
+  const { name, cluster, difficulty, prerequisite_ids } = concept;
 
-  // ── Resolve the recommended deep dive style ──
-  // 1. Get the student's thinking style from the diagnostic quiz
-  const { data: studentModel } = await supabase
-    .from("student_model")
-    .select("thinking_style")
-    .eq("user_id", session.user.id)
-    .limit(1)
-    .single();
+  // ── Fetch the two independent per-user reads in parallel ──
+  //   1. thinking style (for the recommended deep-dive lens)
+  //   2. highest watch % (one query yields BOTH the unlock flag and the
+  //      progress bar — no need for a separate >=80 query)
+  const [studentRes, progressRes] = await Promise.all([
+    supabase
+      .from("student_model")
+      .select("thinking_style")
+      .eq("user_id", session.user.id)
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("video_checkpoints")
+      .select("percentage_watched")
+      .eq("concept_id", conceptId)
+      .eq("user_id", session.user.id)
+      .order("percentage_watched", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
-  const thinkingStyle = studentModel?.thinking_style ?? "analogy";
-
-  // 2. Map archetype to Deep Dive recommended style (Analogy First vs Math First)
+  const thinkingStyle = studentRes.data?.thinking_style ?? "analogy";
   const recommendedStyle: DeepDiveStyle = getRecommendedStyle(thinkingStyle);
 
-  // ── Check if student already has >= 80% checkpoint ──
-  const { data: checkpoint } = await supabase
-    .from("video_checkpoints")
-    .select("percentage_watched")
-    .eq("concept_id", conceptId)
-    .eq("user_id", session.user.id)
-    .gte("percentage_watched", 80)
-    .limit(1)
-    .single();
-
-  const initiallyUnlocked: boolean = !!checkpoint;
-
-  // ── Fetch highest watch percentage for progress display ──
-  const { data: progressData } = await supabase
-    .from("video_checkpoints")
-    .select("percentage_watched")
-    .eq("concept_id", conceptId)
-    .eq("user_id", session.user.id)
-    .order("percentage_watched", { ascending: false })
-    .limit(1)
-    .single();
-
-  const watchPercentage: number = progressData?.percentage_watched ?? 0;
+  const watchPercentage: number = progressRes.data?.percentage_watched ?? 0;
 
   // ── Render ──
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* ── Top Bar ── */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center gap-4 flex-wrap">
+      <header className="sticky top-0 z-10 border-b border-border bg-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <Link
             href="/dashboard"
-            className="text-sm text-gray-500 hover:text-gray-700 transition font-medium"
+            className="text-caption font-medium text-muted-foreground transition hover:text-foreground"
           >
             ← Dashboard
           </Link>
 
-          <div className="h-5 w-px bg-gray-300 hidden sm:block" />
+          <div className="hidden h-5 w-px bg-border sm:block" />
 
-          <h1 className="text-lg font-bold text-gray-900 truncate">
+          <h1 className="truncate text-title font-heading text-foreground">
             {name}
           </h1>
 
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
-            {cluster}
-          </span>
+          <Badge variant="secondary">{cluster}</Badge>
 
           <DifficultyDots level={difficulty} />
+
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
       {/* ── Main Content ── */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {/* ── Left Column: Video + Viva Gate + Deep Dive Exploration ── */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden p-6">
+          <div className="space-y-6 lg:col-span-2">
+            <Card className="p-6">
               <LessonClient
                 conceptId={conceptId}
-                initiallyUnlocked={initiallyUnlocked}
                 recommendedStyle={recommendedStyle}
               />
-            </div>
+            </Card>
           </div>
 
           {/* ── Right Column: Info + Progress ── */}
-          <div className="lg:col-span-1 space-y-6">
+          <div className="space-y-6 lg:col-span-1">
             {/* Concept Info Card */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-              <h2 className="text-base font-semibold text-gray-900 mb-4">
-                About this concept
-              </h2>
-
-              {/* Cluster */}
-              <div className="mb-4">
-                <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                  Cluster
-                </p>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-gray-100 text-gray-700">
-                  {cluster}
-                </span>
-              </div>
-
-              {/* Difficulty */}
-              <div className="mb-4">
-                <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">
-                  Difficulty
-                </p>
-                <div className="flex items-center gap-1.5">
-                  {Array.from({ length: 5 }, (_, i) => (
-                    <span
-                      key={i}
-                      className={`inline-block w-3 h-3 rounded-full ${
-                        i < difficulty
-                          ? "bg-blue-600"
-                          : "bg-gray-200 border border-gray-300"
-                      }`}
-                    />
-                  ))}
-                  <span className="ml-2 text-sm text-gray-500">
-                    {difficulty}/5
-                  </span>
+            <Card>
+              <CardHeader>
+                <CardTitle>About this concept</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Cluster */}
+                <div>
+                  <p className="mb-1 text-label uppercase tracking-wide text-muted-foreground">
+                    Cluster
+                  </p>
+                  <Badge variant="secondary">{cluster}</Badge>
                 </div>
-              </div>
 
-              {/* Prerequisites */}
-              <div>
-                <p className="text-xs text-gray-500 uppercase tracking-wide mb-2">
-                  Prerequisites
-                </p>
-                {prerequisite_ids && prerequisite_ids.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {prerequisite_ids.map((prereqId: string) => (
-                      <Link
-                        key={prereqId}
-                        href={`/learn/${prereqId}`}
-                        className="inline-flex items-center px-3 py-1 rounded-lg text-sm
-                                   bg-blue-50 text-blue-700 hover:bg-blue-100 transition font-medium"
-                      >
-                        {prereqId.replace(/_/g, " ")}
-                      </Link>
-                    ))}
+                {/* Difficulty */}
+                <div>
+                  <p className="mb-1 text-label uppercase tracking-wide text-muted-foreground">
+                    Difficulty
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <DifficultyDots level={difficulty} size="md" />
+                    <span className="ml-2 text-caption text-muted-foreground">
+                      {difficulty}/5
+                    </span>
                   </div>
-                ) : (
-                  <p className="text-sm text-gray-400">No prerequisites</p>
-                )}
-              </div>
-            </div>
+                </div>
+
+                {/* Prerequisites */}
+                <div>
+                  <p className="mb-2 text-label uppercase tracking-wide text-muted-foreground">
+                    Prerequisites
+                  </p>
+                  {prerequisite_ids && prerequisite_ids.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {prerequisite_ids.map((prereqId: string) => (
+                        <Badge
+                          key={prereqId}
+                          variant="secondary"
+                          render={<Link href={`/learn/${prereqId}`} />}
+                        >
+                          {prereqId.replace(/_/g, " ")}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-caption text-muted-foreground">
+                      No prerequisites
+                    </p>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
 
             {/* Progress Card */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-              <h2 className="text-base font-semibold text-gray-900 mb-4">
-                Your Progress
-              </h2>
-
-              <ProgressBar percentage={watchPercentage} />
-
-              <p className="text-sm text-gray-600 mt-3 font-medium">
-                {Math.round(watchPercentage)}% watched
-              </p>
-
-              {watchPercentage >= 80 ? (
-                <div className="mt-4 flex items-center gap-2 text-green-600">
-                  {/* Green checkmark */}
-                  <svg
-                    className="w-5 h-5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-                    />
-                  </svg>
-                  <span className="text-sm font-semibold">Viva Unlocked</span>
-                </div>
-              ) : (
-                <p className="mt-4 text-sm text-gray-400">
-                  Watch 80% to unlock Viva
+            <Card>
+              <CardHeader>
+                <CardTitle>Your Progress</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ProgressBar
+                  value={watchPercentage}
+                  caption={`${Math.round(watchPercentage)}%`}
+                />
+                <p className="mt-3 text-caption font-medium text-muted-foreground">
+                  {Math.round(watchPercentage)}% watched
                 </p>
-              )}
-            </div>
+
+                {watchPercentage >= 80 ? (
+                  <div className="mt-4 flex items-center gap-2 text-success">
+                    <CheckCircle2 className="size-5" />
+                    <span className="text-caption font-semibold">Lesson Complete</span>
+                  </div>
+                ) : (
+                  <p className="mt-4 text-caption text-muted-foreground">
+                    Watch 80% to mark this lesson complete
+                  </p>
+                )}
+              </CardContent>
+            </Card>
 
             {/* Style Card */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-              <h2 className="text-base font-semibold text-gray-900 mb-3">
-                Recommended Deep Dive
-              </h2>
-              <div className="flex items-center gap-2">
-                <span className="text-lg">
-                  {recommendedStyle === 'analogy_first' ? '⭐' : '📐'}
-                </span>
-                <span className="text-sm font-medium text-gray-700">
-                  {recommendedStyle === 'analogy_first' ? 'Real-World Story' : 'Math First'}
-                </span>
-              </div>
-              <p className="text-xs text-gray-400 mt-2">
-                Based on your diagnosed learning style. Switch styles anytime directly below the video player.
-              </p>
-            </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Recommended Deep Dive</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-2">
+                  {recommendedStyle === "analogy_first" ? (
+                    <Sparkles className="size-4 text-accent-600" />
+                  ) : (
+                    <Calculator className="size-4 text-accent-600" />
+                  )}
+                  <span className="text-subtitle font-medium text-foreground">
+                    {recommendedStyle === "analogy_first"
+                      ? "Real-World Story"
+                      : "Math First"}
+                  </span>
+                </div>
+                <p className="mt-2 text-caption text-muted-foreground">
+                  Based on your diagnosed learning style. Switch styles anytime directly below the video player.
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </main>

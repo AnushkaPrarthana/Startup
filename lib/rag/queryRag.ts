@@ -176,8 +176,15 @@ async function fetchChunksFromSupabase(
  */
 const chunkCache: Map<string, RagChunk[]> = new Map();
 
-/** Directory containing concept JSON files. */
-const CONCEPTS_DIR = resolve(__dirname, "../../content/concepts");
+/**
+ * Directory containing concept JSON files.
+ *
+ * Uses process.cwd() (the project root at runtime), NOT __dirname. In Next.js's
+ * bundled server runtime __dirname resolves to a virtual path (e.g. C:\ROOT),
+ * which made the disk fallback throw ENOENT and 500 the viva. cwd() matches how
+ * questionLoader/remediationLoader already resolve content paths.
+ */
+const CONCEPTS_DIR = resolve(process.cwd(), "content", "concepts");
 
 /**
  * Load and chunk all concept JSON files from disk, caching results.

@@ -1,104 +1,130 @@
 {
-  "version": "1.0",
-  "total_questions": 8,
-  "instructions": "Present one question at a time. Do not reveal the purpose of the question. Wait for student response before showing next question.",
+  "version": "3.0",
+  "total_questions": 10,
+  "sections": {
+    "knowledge": { "start": 1, "end": 5, "purpose": "Detect knowledge level to pick which of the 5 modules to start from" },
+    "thinking_style": { "start": 6, "end": 10, "purpose": "Detect thinking style archetype for the video presentation lens" }
+  },
   "questions": [
     {
       "id": "q1",
       "order": 1,
-      "text": "You need to explain to a friend what a neural network is. They have never studied computer science. How do you start?",
-      "purpose": "Detects analogy-first vs systems-first vs math-first",
-      "style_signals": {
-        "analogy": "Uses a comparison to something physical or everyday — brain, city, recipe",
-        "systems": "Starts by describing inputs, layers, and outputs as a pipeline",
-        "math": "Mentions weights, matrices, or mathematical functions first",
-        "code": "Says they would show actual code or a diagram"
-      }
+      "section": "knowledge",
+      "text": "Which best describes your experience with AI so far?",
+      "options": [
+        { "id": "q1_a", "text": "I've heard of it but haven't really used AI tools", "maps_to": "foundations", "points": 0 },
+        { "id": "q1_b", "text": "I use tools like ChatGPT but don't know how they work", "maps_to": "ml", "points": 1 },
+        { "id": "q1_c", "text": "I understand ML basics and have built or trained a model", "maps_to": "rag", "points": 2 },
+        { "id": "q1_d", "text": "I build production AI systems — RAG, agents, or MLOps", "maps_to": "mlops", "points": 3 }
+      ]
     },
     {
       "id": "q2",
       "order": 2,
-      "text": "You are learning something new and you get completely stuck. What do you do first?",
-      "purpose": "Detects trial-error vs analogy vs systems vs math",
-      "style_signals": {
-        "analogy": "Looks for a real-world comparison or asks someone to explain it differently",
-        "systems": "Tries to understand how the stuck concept fits into the bigger picture",
-        "math": "Goes back to the fundamentals and definitions",
-        "trial_error": "Just tries things and sees what works"
-      }
+      "section": "knowledge",
+      "text": "How comfortable are you with prompting and everyday AI tools (ChatGPT, Claude, image/video generators)?",
+      "options": [
+        { "id": "q2_a", "text": "Totally new — I'd love a guided tour", "maps_to": "foundations", "points": 0 },
+        { "id": "q2_b", "text": "I can write decent prompts and use a few tools", "maps_to": "ml", "points": 1 },
+        { "id": "q2_c", "text": "I use few-shot / chain-of-thought and multiple tools fluently", "maps_to": "rag", "points": 2 },
+        { "id": "q2_d", "text": "This is second nature — I want the deeper systems", "maps_to": "agents", "points": 3 }
+      ]
     },
     {
       "id": "q3",
       "order": 3,
-      "text": "Which of these would help you understand gradient descent the most: a story about rolling a ball down a hill, the mathematical derivative formula, a diagram showing how data flows, or writing the code yourself?",
-      "purpose": "Direct thinking style detection",
-      "style_signals": {
-        "analogy": "Chooses the rolling ball story",
-        "math": "Chooses the derivative formula",
-        "systems": "Chooses the data flow diagram",
-        "code": "Chooses writing the code"
-      }
+      "section": "knowledge",
+      "text": "How well do you understand how machine learning models are trained?",
+      "options": [
+        { "id": "q3_a", "text": "Not at all — what does \"training\" even mean?", "maps_to": "foundations", "points": 0 },
+        { "id": "q3_b", "text": "Roughly — learning patterns from data, I think", "maps_to": "ml", "points": 1 },
+        { "id": "q3_c", "text": "I know loss functions, gradient descent, and evaluation", "maps_to": "rag", "points": 2 },
+        { "id": "q3_d", "text": "I've trained/fine-tuned models and tuned hyperparameters", "maps_to": "mlops", "points": 3 }
+      ]
     },
     {
       "id": "q4",
       "order": 4,
-      "text": "You are building a fraud detection system for a bank. Walk me through how you would think about it. Where do you start?",
-      "purpose": "Detects systems-first vs math-first vs trial-error",
-      "style_signals": {
-        "analogy": "Compares it to how a human would spot fraud",
-        "systems": "Starts with data pipeline — what data exists, how it flows, what the output should be",
-        "math": "Starts with probability distributions and statistical anomaly detection",
-        "trial_error": "Says they would try different models and see what accuracy they get"
-      }
+      "section": "knowledge",
+      "text": "How familiar are you with RAG (embeddings, vector search, retrieval pipelines)?",
+      "options": [
+        { "id": "q4_a", "text": "Never heard of it", "maps_to": "foundations", "points": 0 },
+        { "id": "q4_b", "text": "I've heard the term but couldn't explain it", "maps_to": "ml", "points": 1 },
+        { "id": "q4_c", "text": "I understand embeddings and retrieval conceptually", "maps_to": "rag", "points": 2 },
+        { "id": "q4_d", "text": "I've built RAG pipelines and evaluated retrieval quality", "maps_to": "agents", "points": 3 }
+      ]
     },
     {
       "id": "q5",
       "order": 5,
-      "text": "When you read a textbook chapter and then close the book, what stays in your memory?",
-      "purpose": "Detects learning retention style",
-      "style_signals": {
-        "analogy": "Remembers the examples and stories",
-        "systems": "Remembers how concepts connected to each other",
-        "math": "Remembers formulas and definitions",
-        "code": "Remembers the practical applications or code snippets"
-      }
+      "section": "knowledge",
+      "text": "How much have you worked with AI agents, tool use, or deploying models to production?",
+      "options": [
+        { "id": "q5_a", "text": "None of this yet", "maps_to": "foundations", "points": 0 },
+        { "id": "q5_b", "text": "I've read about agents but not built one", "maps_to": "rag", "points": 1 },
+        { "id": "q5_c", "text": "I've built agents or shipped an AI feature", "maps_to": "agents", "points": 2 },
+        { "id": "q5_d", "text": "I run agentic systems and care about security & MLOps", "maps_to": "mlops", "points": 3 }
+      ]
     },
     {
       "id": "q6",
       "order": 6,
-      "text": "Someone tells you that attention mechanism in transformers works by letting each word look at every other word. Does that explanation satisfy you, or do you want to know more? What more would you want?",
-      "purpose": "Detects depth preference and thinking style",
-      "style_signals": {
-        "analogy": "Wants a better real-world comparison",
-        "systems": "Wants to know how attention fits into the full transformer architecture",
-        "math": "Wants the actual formula — Query, Key, Value matrices",
-        "code": "Wants to see it implemented"
-      }
+      "section": "thinking_style",
+      "text": "A friend asks you to explain what a neural network is. How do you start?",
+      "options": [
+        { "id": "q6_a", "text": "I'd compare it to how the brain works — neurons connecting and firing", "maps_to": "analogy" },
+        { "id": "q6_b", "text": "I'd show the math — weighted sums and activation functions", "maps_to": "math" },
+        { "id": "q6_c", "text": "I'd draw a diagram — inputs, layers, outputs, how data flows", "maps_to": "systems" },
+        { "id": "q6_d", "text": "I'd open a notebook and build one in ten lines of code", "maps_to": "code" }
+      ]
     },
     {
       "id": "q7",
       "order": 7,
-      "text": "You have two hours to learn about a new AI concept you have never heard of. Describe exactly what you would do in those two hours.",
-      "purpose": "Detects learning approach and style",
-      "style_signals": {
-        "analogy": "Searches for explanations and analogies, watches YouTube",
-        "systems": "Reads an overview to understand the big picture first",
-        "math": "Reads the original paper or mathematical definition",
-        "trial_error": "Opens a notebook and starts experimenting immediately",
-        "code": "Finds a GitHub repo and reads the implementation"
-      }
+      "section": "thinking_style",
+      "text": "You're learning something new and get completely stuck. What do you do?",
+      "options": [
+        { "id": "q7_a", "text": "Look for a real-world comparison that makes it click", "maps_to": "analogy" },
+        { "id": "q7_b", "text": "Zoom out and see where this fits in the bigger picture", "maps_to": "systems" },
+        { "id": "q7_c", "text": "Find a working example I can read and pick apart", "maps_to": "code" },
+        { "id": "q7_d", "text": "Just try different things until something works", "maps_to": "trial_error" }
+      ]
     },
     {
       "id": "q8",
       "order": 8,
-      "text": "Which statement feels most true to you: AI is fundamentally about finding patterns in data, AI is about building systems that mimic human intelligence, AI is applied mathematics and statistics, or AI is a set of programming tools and frameworks?",
-      "purpose": "Confirms thinking style archetype",
-      "style_signals": {
-        "analogy": "AI mimics human intelligence",
-        "systems": "AI is about finding patterns in data",
-        "math": "AI is applied mathematics and statistics",
-        "code": "AI is programming tools and frameworks"
-      }
+      "section": "thinking_style",
+      "text": "Which would help you understand a new concept best?",
+      "options": [
+        { "id": "q8_a", "text": "A story or analogy that grounds it in everyday life", "maps_to": "analogy" },
+        { "id": "q8_b", "text": "The precise formula and where it comes from", "maps_to": "math" },
+        { "id": "q8_c", "text": "A sandbox where I can experiment and see what breaks", "maps_to": "trial_error" },
+        { "id": "q8_d", "text": "A diagram of how all the pieces connect", "maps_to": "systems" }
+      ]
+    },
+    {
+      "id": "q9",
+      "order": 9,
+      "section": "thinking_style",
+      "text": "You're evaluating a new AI tool. What's your instinct?",
+      "options": [
+        { "id": "q9_a", "text": "Read the derivation / understand the math behind it", "maps_to": "math" },
+        { "id": "q9_b", "text": "Map how it fits into my existing stack and workflow", "maps_to": "systems" },
+        { "id": "q9_c", "text": "Jump in and start building something with it", "maps_to": "code" },
+        { "id": "q9_d", "text": "Poke at edge cases to see where it fails", "maps_to": "trial_error" }
+      ]
+    },
+    {
+      "id": "q10",
+      "order": 10,
+      "section": "thinking_style",
+      "text": "After finishing a tutorial, what tends to stick with you?",
+      "options": [
+        { "id": "q10_a", "text": "The examples and analogies that made it feel real", "maps_to": "analogy" },
+        { "id": "q10_b", "text": "The formulas and precise definitions", "maps_to": "math" },
+        { "id": "q10_c", "text": "The code snippets I can reuse", "maps_to": "code" },
+        { "id": "q10_d", "text": "The experiments I ran — what worked and what didn't", "maps_to": "trial_error" }
+      ]
     }
   ]
 }

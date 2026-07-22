@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_unsupervised",
+  "module_id": "module_2",
+  "name": "Clustering & Dimensionality Reduction",
+  "cluster": "Module 2 · Core Algorithms",
+  "difficulty": "advanced",
+  "video_ref": "m2_v5",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m2_ensembles"],
+  "unlocks_concept_ids": ["m2_validation"],
+  "summary": "Unsupervised learning finds structure with no labels. K-Means groups points into K clusters by repeatedly assigning each point to its nearest centroid (Euclidean distance) and recomputing centroids until they converge; the Elbow Method and Silhouette Scores pick a good K. PCA fights the curse of dimensionality by projecting many features onto a few new orthogonal axes (Principal Components) that capture the most variance — like rotating a 3D object to cast the most informative 2D shadow.",
+  "learning_objectives": [
+    "Execute K-Means clustering and choose K with the Elbow Method and Silhouette Scores",
+    "Apply PCA to reduce feature count while preserving critical variance"
+  ],
+  "key_terms": [
+    "K-Means & centroids",
+    "Euclidean distance",
+    "Elbow Method / Silhouette Score",
+    "Curse of dimensionality",
+    "Principal Component Analysis (PCA)",
+    "Explained variance ratio"
+  ],
+  "key_takeaways": [
+    "K-Means iterates assign-to-nearest-centroid then move-centroid-to-mean until stable; the elbow in the inertia plot suggests K.",
+    "PCA compresses dozens of correlated features into a few orthogonal components that retain most of the variance.",
+    "PC1 captures the most variance, PC2 the next (perpendicular to PC1); a couple of components often keep 85–95% of the information."
+  ]
+}

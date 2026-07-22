@@ -23,14 +23,40 @@ export interface CallGroqOptions {
   temperature?: number;
   maxTokens?: number;
   responseFormat?: { type: "json_object" };
+  /** Per-attempt timeout. Default 12s — generation of 256–512 tokens plus
+   *  network routinely exceeds 1s, and aborting early silently corrupts
+   *  grading/scoring. */
   timeoutMs?: number;
+  /** Transient-failure retries (429 / 5xx / timeout) before giving up. Default 2. */
+  retries?: number;
+  /**
+   * When false and a real API key is present, a failure after all retries
+   * THROWS instead of returning the keyword mock. Critical for grading, probe
+   * generation, and final scoring — a mock there produces wrong grades / NaN
+   * scores that look plausible. Leave true (default) only for non-critical
+   * classification (emotion/intent) where a heuristic fallback is acceptable.
+   */
+  allowMock?: boolean;
 }
+
+function hasRealGroqKey(): boolean {
+  return (
+    !!GROQ_API_KEY &&
+    GROQ_API_KEY !== "mock" &&
+    !GROQ_API_KEY.startsWith("gsk_...")
+  );
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Call Groq chat completion endpoint with Llama 3.1 8B.
- * Falls back to local deterministic rule-based mocking if:
- *  - GROQ_API_KEY is missing or "mock"
- *  - The request fails or times out
+ *
+ * Retries transient failures (429 / 5xx / timeout) with exponential backoff.
+ * Falls back to the deterministic keyword mock ONLY when there is no real key
+ * (local dev) or when `allowMock` is left true. With `allowMock: false`, a
+ * genuine failure throws so the caller can surface an error rather than persist
+ * corrupted output.
  */
 export async function callGroqLLM(
   messages: ChatMessage[],
@@ -40,55 +66,76 @@ export async function callGroqLLM(
   const temperature = options?.temperature ?? 0.0;
   const maxTokens = options?.maxTokens ?? 50;
   const responseFormat = options?.responseFormat ?? { type: "json_object" };
-  const timeoutMs = options?.timeoutMs ?? 1000; // 1 second default timeout
+  const timeoutMs = options?.timeoutMs ?? 12000;
+  const retries = options?.retries ?? 2;
+  const allowMock = options?.allowMock ?? true;
 
-  if (!GROQ_API_KEY || GROQ_API_KEY === "mock" || GROQ_API_KEY.startsWith("gsk_...")) {
-    console.warn(`[GroqLLM] Using DETERMINISTIC MOCK completion for local testing (No valid GROQ_API_KEY).`);
+  // No real key → deterministic mock (local dev only).
+  if (!hasRealGroqKey()) {
+    console.warn(`[GroqLLM] No valid GROQ_API_KEY — using deterministic mock.`);
     return getMockGroqResponse(messages);
   }
 
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  let lastError: unknown = null;
 
-  try {
-    const response = await fetch(GROQ_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-        response_format: responseFormat,
-      }),
-      signal: controller.signal,
-    });
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-    clearTimeout(timeoutId);
+    try {
+      const response = await fetch(GROQ_API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${GROQ_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature,
+          max_tokens: maxTokens,
+          response_format: responseFormat,
+        }),
+        signal: controller.signal,
+      });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Groq API responded with status ${response.status}: ${errorText}`);
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        const transient = response.status === 429 || response.status >= 500;
+        lastError = new Error(`Groq API status ${response.status}: ${errorText}`);
+        if (transient && attempt < retries) {
+          await sleep(300 * 2 ** attempt + Math.random() * 200);
+          continue;
+        }
+        throw lastError;
+      }
+
+      const data = await response.json();
+      const content = data.choices?.[0]?.message?.content;
+      if (!content) throw new Error("Invalid response structure from Groq API.");
+      return content;
+    } catch (error) {
+      clearTimeout(timeoutId);
+      lastError = error;
+      if (attempt < retries) {
+        await sleep(300 * 2 ** attempt + Math.random() * 200);
+        continue;
+      }
     }
+  }
 
-    const data = await response.json();
-    const content = data.choices?.[0]?.message?.content;
-    if (!content) {
-      throw new Error("Invalid response structure from Groq API.");
-    }
-
-    return content;
-  } catch (error) {
-    clearTimeout(timeoutId);
+  // All attempts exhausted.
+  if (allowMock) {
     console.warn(
-      `[GroqLLM] API call failed or timed out (${error instanceof Error ? error.message : "Unknown error"}). ` +
-        `Falling back to DETERMINISTIC MOCK completion.`
+      `[GroqLLM] Failed after ${retries + 1} attempts (${lastError instanceof Error ? lastError.message : "unknown"}). Falling back to mock.`
     );
     return getMockGroqResponse(messages);
   }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Groq call failed after retries");
 }
 
 /**

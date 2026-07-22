@@ -5,7 +5,36 @@ import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import {
+  AlertTriangle,
+  Calculator,
+  CheckCircle2,
+  Code2,
+  Eye,
+  Link2,
+  Network,
+  PartyPopper,
+  type LucideIcon,
+} from "lucide-react";
 import LogoutButton from "@/components/dashboard/LogoutButton";
+import LearningPath from "@/components/dashboard/LearningPath";
+import { getAllConceptMetas } from "@/lib/concepts/conceptLoader";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { cn } from "@/lib/utils";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { StatCard } from "@/components/ui/stat-card";
+import { ProgressBar } from "@/components/ui/progress-bar";
+import { MasteryBadge } from "@/components/ui/mastery-badge";
+import { ScoreRing } from "@/components/ui/score-ring";
+import { EmptyState } from "@/components/ui/empty-state";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -39,21 +68,12 @@ interface VivaSessionRow {
 
 // ─── Thinking Style Display Config ──────────────────────────────────────────
 
-const THINKING_STYLE_MAP: Record<string, string> = {
-  analogy: "Analogy Thinker 🔗",
-  math: "Mathematical Thinker 📐",
-  systems: "Systems Thinker 🏗️",
-  code: "Code-First Thinker 💻",
-  visual: "Visual Thinker 👁️",
-};
-
-// ─── Understanding Depth Badge Config ───────────────────────────────────────
-
-const DEPTH_BADGE: Record<string, { label: string; classes: string }> = {
-  wrong: { label: "Needs Review", classes: "bg-red-50 text-red-600" },
-  surface: { label: "Surface", classes: "bg-amber-50 text-amber-600" },
-  conceptual: { label: "Conceptual", classes: "bg-blue-50 text-blue-600" },
-  principled: { label: "Principled", classes: "bg-green-50 text-green-600" },
+const THINKING_STYLE_MAP: Record<string, { label: string; icon: LucideIcon }> = {
+  analogy: { label: "Analogy Thinker", icon: Link2 },
+  math: { label: "Mathematical Thinker", icon: Calculator },
+  systems: { label: "Systems Thinker", icon: Network },
+  code: { label: "Code-First Thinker", icon: Code2 },
+  visual: { label: "Visual Thinker", icon: Eye },
 };
 
 // ─── Helper: format relative date ──────────────────────────────────────────
@@ -75,12 +95,13 @@ function formatDate(dateStr: string): string {
 // ─── Page Props ─────────────────────────────────────────────────────────────
 
 interface PageProps {
-  params: Record<string, never>;
+  searchParams: Promise<{ start?: string }>;
 }
 
 // ─── Server Page Component ──────────────────────────────────────────────────
 
-export default async function DashboardPage(_props: PageProps) {
+export default async function DashboardPage({ searchParams }: PageProps) {
+  const { start: startParam } = await searchParams;
   // ── Supabase client ──
   const cookieStore = await cookies();
   const supabase = createServerComponentClient({ cookies: (() => cookieStore) as any });
@@ -96,24 +117,41 @@ export default async function DashboardPage(_props: PageProps) {
 
   const userId = session.user.id;
 
-  // ── Fetch all data in parallel ──
+  // ── Recommended starting module from the diagnostic ──
+  // Prefer the ?start= param (fresh from the results page), then the persisted
+  // value if that column exists, else the very beginning of the curriculum.
+  let dbStartingModule: string | null = null;
+  {
+    const { data: startRow } = await supabase
+      .from("student_model")
+      .select("starting_module")
+      .eq("user_id", userId)
+      .not("starting_module", "is", null)
+      .limit(1)
+      .maybeSingle();
+    dbStartingModule =
+      (startRow as { starting_module?: string } | null)?.starting_module ??
+      null;
+  }
+  const recommendedPart = startParam ?? dbStartingModule ?? "module_1_part_a";
+
+  // Concepts come from JSON (the `concepts` DB table is empty in this
+  // deployment). Everything the dashboard renders — mastery map, stats,
+  // next-action — is derived from this list joined with the user's rows.
+  const concepts = getAllConceptMetas() as ConceptRow[];
+
+  // ── Fetch all per-user data in parallel ──
   const [
     { data: studentModelData },
-    { data: conceptsData },
     { data: recentSessionsData },
     { data: reviewDueData },
-    { data: totalVivasData },
+    { count: totalVivasCount },
   ] = await Promise.all([
     // Query A: Student model records
     supabase
       .from("student_model")
       .select("concept_id, mastery_probability, thinking_style, viva_count, review_due_at")
       .eq("user_id", userId),
-
-    // Query B: All concepts
-    supabase
-      .from("concepts")
-      .select("concept_id, name, cluster, difficulty, prerequisite_ids"),
 
     // Query C: Recent completed viva sessions (last 5)
     supabase
@@ -141,10 +179,9 @@ export default async function DashboardPage(_props: PageProps) {
   ]);
 
   const studentModel = (studentModelData ?? []) as StudentModelRow[];
-  const concepts = (conceptsData ?? []) as ConceptRow[];
   const recentSessions = (recentSessionsData ?? []) as VivaSessionRow[];
   const reviewDue = (reviewDueData ?? []) as Pick<StudentModelRow, "concept_id" | "mastery_probability" | "review_due_at">[];
-  const vivasCompleted = totalVivasData?.length ?? 0;
+  const vivasCompleted = totalVivasCount ?? 0;
 
   // ── Build concept lookup for name resolution ──
   const conceptMap = new Map<string, ConceptRow>();
@@ -194,6 +231,9 @@ export default async function DashboardPage(_props: PageProps) {
   // ── Detect thinking style from latest student_model record ──
   const latestThinkingStyle =
     studentModel.find((m) => m.thinking_style)?.thinking_style ?? null;
+  const thinkingStyleConfig = latestThinkingStyle
+    ? THINKING_STYLE_MAP[latestThinkingStyle]
+    : null;
 
   // ── Current date ──
   const now = new Date();
@@ -206,385 +246,317 @@ export default async function DashboardPage(_props: PageProps) {
 
   // ── Render ──
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* ── Header ── */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex justify-between items-center">
+      <header className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-8 sm:px-6 lg:px-8">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Welcome back</h1>
-            <p className="text-sm text-gray-500 mt-1">{dateString}</p>
+            <h1 className="text-h2 font-heading text-foreground">Welcome back</h1>
+            <p className="mt-1 text-caption text-muted-foreground">{dateString}</p>
           </div>
-          <LogoutButton />
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <LogoutButton />
+          </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        {/* ── Your Learning Path (personalized from the diagnostic) ── */}
+        <LearningPath
+          recommendedPart={recommendedPart}
+          autoScroll={Boolean(startParam)}
+        />
+
         {/* ── Stats Strip ── */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Card 1: Concepts Mastered */}
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Concepts Mastered
-            </p>
-            <p className="text-3xl font-bold text-gray-900 mt-2">
-              {masteredConcepts}
-              <span className="text-lg font-normal text-gray-400">
-                /{totalConcepts}
-              </span>
-            </p>
-            {totalConcepts > 0 && (
-              <div className="mt-3 w-full bg-gray-100 rounded-full h-1.5">
-                <div
-                  className="h-full rounded-full bg-blue-600 transition-all"
-                  style={{
-                    width: `${Math.round((masteredConcepts / totalConcepts) * 100)}%`,
-                  }}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Card 2: Average Mastery */}
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Average Mastery
-            </p>
-            <p className="text-3xl font-bold text-gray-900 mt-2">
-              {Math.round(averageMastery * 100)}
-              <span className="text-lg font-normal text-gray-400">%</span>
-            </p>
-            <div className="mt-3 w-full bg-gray-100 rounded-full h-1.5">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all"
-                style={{ width: `${Math.round(averageMastery * 100)}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Card 3: Vivas Completed */}
-          <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Vivas Completed
-            </p>
-            <p className="text-3xl font-bold text-gray-900 mt-2">
-              {vivasCompleted}
-            </p>
-            <p className="text-xs text-gray-400 mt-3">
-              Oral examinations taken
-            </p>
-          </div>
-
-          {/* Card 4: Due for Review */}
-          <div
-            className={`bg-white rounded-xl shadow-sm p-6 border ${
-              conceptsDueForReview > 0
-                ? "border-red-200 bg-red-50/30"
-                : "border-gray-100"
-            }`}
-          >
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              Due for Review
-            </p>
-            <p
-              className={`text-3xl font-bold mt-2 ${
-                conceptsDueForReview > 0 ? "text-red-600" : "text-gray-900"
-              }`}
-            >
-              {conceptsDueForReview}
-            </p>
-            <p className="text-xs text-gray-400 mt-3">
-              {conceptsDueForReview > 0
-                ? "Spaced repetition overdue"
-                : "All caught up!"}
-            </p>
-          </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard
+            label="Concepts Mastered"
+            value={masteredConcepts}
+            unit={totalConcepts > 0 ? `/${totalConcepts}` : undefined}
+            progress={
+              totalConcepts > 0
+                ? Math.round((masteredConcepts / totalConcepts) * 100)
+                : undefined
+            }
+            tone="primary"
+          />
+          <StatCard
+            label="Average Mastery"
+            value={Math.round(averageMastery * 100)}
+            unit="%"
+            progress={Math.round(averageMastery * 100)}
+            tone="success"
+          />
+          <StatCard
+            label="Vivas Completed"
+            value={vivasCompleted}
+          />
+          <StatCard
+            label="Due for Review"
+            value={conceptsDueForReview}
+            emphasize={conceptsDueForReview > 0}
+          />
         </div>
 
         {/* ── Review Alert Banner ── */}
         {conceptsDueForReview > 0 && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-5">
-            <div className="flex items-start gap-3">
-              <svg
-                className="w-5 h-5 text-amber-500 mt-0.5 flex-shrink-0"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                strokeWidth={2}
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
-                />
-              </svg>
-              <div>
-                <p className="text-sm font-semibold text-amber-800">
-                  You have {conceptsDueForReview} concept
-                  {conceptsDueForReview > 1 ? "s" : ""} due for review.
-                  Reviewing now prevents forgetting.
-                </p>
-                <div className="flex flex-wrap gap-2 mt-3">
-                  {reviewDue.slice(0, 8).map((item) => {
-                    const conceptName =
-                      conceptMap.get(item.concept_id)?.name ??
-                      item.concept_id.replace(/_/g, " ");
-                    return (
-                      <Link
-                        key={item.concept_id}
-                        href={`/viva/${item.concept_id}`}
-                        className="inline-flex items-center px-3 py-1 rounded-lg text-sm
-                                   bg-amber-100 text-amber-800 hover:bg-amber-200 transition font-medium"
-                      >
-                        {conceptName}
-                      </Link>
-                    );
-                  })}
-                </div>
+          <Alert variant="warning">
+            <AlertTriangle />
+            <AlertDescription>
+              <p className="font-medium text-foreground">
+                You have {conceptsDueForReview} concept
+                {conceptsDueForReview > 1 ? "s" : ""} due for review. Reviewing
+                now prevents forgetting.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {reviewDue.slice(0, 8).map((item) => {
+                  const conceptName =
+                    conceptMap.get(item.concept_id)?.name ??
+                    item.concept_id.replace(/_/g, " ");
+                  return (
+                    <Badge
+                      key={item.concept_id}
+                      variant="warning"
+                      render={<Link href={`/viva/${item.concept_id}`} />}
+                    >
+                      {conceptName}
+                    </Badge>
+                  );
+                })}
               </div>
-            </div>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
 
         {/* ── Two Column Layout ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {/* ── Left Column ── */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="space-y-8 lg:col-span-2">
             {/* Mastery Map */}
-            <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-              <h2 className="text-base font-semibold text-gray-900 mb-4">
-                Mastery Map
-              </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                {concepts.map((concept) => {
-                  const mastery = masteryMap.get(concept.concept_id) ?? 0;
-                  const masteryPct = Math.round(mastery * 100);
-                  const isMastered = mastery > 0.8;
-                  const isStarted = masteryMap.has(concept.concept_id);
-
-                  return (
-                    <Link
-                      key={concept.concept_id}
-                      href={`/learn/${concept.concept_id}`}
-                      className={`group relative rounded-lg p-3 border transition-all hover:shadow-md ${
-                        isMastered
-                          ? "border-green-200 bg-green-50/50"
-                          : isStarted
-                            ? "border-blue-200 bg-blue-50/30"
-                            : "border-gray-200 bg-gray-50/50"
-                      }`}
-                    >
-                      <p className="text-sm font-medium text-gray-800 truncate group-hover:text-blue-700 transition">
-                        {concept.name}
-                      </p>
-                      <div className="flex items-center gap-2 mt-2">
-                        <div className="flex-1 bg-gray-200 rounded-full h-1.5">
-                          <div
-                            className={`h-full rounded-full transition-all ${
-                              isMastered ? "bg-green-500" : "bg-blue-500"
-                            }`}
-                            style={{ width: `${masteryPct}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-gray-500 font-medium">
-                          {masteryPct}%
-                        </span>
-                      </div>
-                      <span className="text-xs text-gray-400 mt-1 block">
-                        {concept.cluster}
-                      </span>
-                    </Link>
-                  );
-                })}
-                {concepts.length === 0 && (
-                  <p className="text-sm text-gray-400 col-span-full py-8 text-center">
-                    No concepts found. Check back soon.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Recent Viva Sessions */}
-            <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-              <h2 className="text-base font-semibold text-gray-900 mb-4">
-                Recent Viva Sessions
-              </h2>
-              {recentSessions.length > 0 ? (
-                <div className="space-y-3">
-                  {recentSessions.map((vivaSession) => {
-                    const conceptName =
-                      conceptMap.get(vivaSession.concept_id)?.name ??
-                      vivaSession.concept_id.replace(/_/g, " ");
-                    const score = vivaSession.final_score ?? 0;
-                    const depth =
-                      vivaSession.score_details?.understanding_depth ?? "surface";
-                    const depthBadge =
-                      DEPTH_BADGE[depth] ?? DEPTH_BADGE["surface"];
+            <Card>
+              <CardHeader>
+                <CardTitle>Mastery Map</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                  {concepts.map((concept) => {
+                    const mastery = masteryMap.get(concept.concept_id) ?? 0;
+                    const masteryPct = Math.round(mastery * 100);
+                    const isMastered = mastery > 0.8;
+                    const isStarted = masteryMap.has(concept.concept_id);
 
                     return (
                       <Link
-                        key={vivaSession.id}
-                        href={`/learn/${vivaSession.concept_id}`}
-                        className="flex items-center justify-between p-4 rounded-lg border border-gray-100
-                                   hover:bg-gray-50 transition group"
+                        key={concept.concept_id}
+                        href={`/learn/${concept.concept_id}`}
+                        className={cn(
+                          "group rounded-md border p-3 transition-colors hover:border-primary/40",
+                          isMastered
+                            ? "border-success/30 bg-success/5"
+                            : isStarted
+                              ? "border-primary/30 bg-primary/5"
+                              : "border-border bg-muted/30"
+                        )}
                       >
-                        <div className="flex items-center gap-4 min-w-0">
-                          {/* Score circle */}
-                          <div
-                            className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 font-bold text-sm ${
-                              score >= 80
-                                ? "bg-green-50 text-green-700"
-                                : score >= 50
-                                  ? "bg-amber-50 text-amber-700"
-                                  : "bg-red-50 text-red-600"
-                            }`}
-                          >
-                            {score}%
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-gray-800 truncate group-hover:text-blue-700 transition">
-                              {conceptName}
-                            </p>
-                            <p className="text-xs text-gray-400 mt-0.5">
-                              {formatDate(vivaSession.completed_at)}
-                            </p>
-                          </div>
-                        </div>
-                        <span
-                          className={`text-xs font-semibold px-2.5 py-1 rounded-full flex-shrink-0 ${depthBadge.classes}`}
-                        >
-                          {depthBadge.label}
+                        <p className="truncate text-subtitle font-medium text-foreground group-hover:text-primary">
+                          {concept.name}
+                        </p>
+                        <ProgressBar
+                          value={masteryPct}
+                          caption={`${masteryPct}%`}
+                          tone={isMastered ? "success" : "primary"}
+                          className="mt-2"
+                        />
+                        <span className="mt-1 block text-caption text-muted-foreground">
+                          {concept.cluster}
                         </span>
                       </Link>
                     );
                   })}
+                  {concepts.length === 0 && (
+                    <EmptyState
+                      className="col-span-full"
+                      title="No concepts found"
+                      description="Check back soon."
+                    />
+                  )}
                 </div>
-              ) : (
-                <div className="text-center py-8">
-                  <p className="text-sm text-gray-400">
-                    No Viva sessions yet. Start learning to take your first Viva!
-                  </p>
-                </div>
-              )}
-            </div>
+              </CardContent>
+            </Card>
+
+            {/* Recent Viva Sessions */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Recent Viva Sessions</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {recentSessions.length > 0 ? (
+                  <div className="space-y-3">
+                    {recentSessions.map((vivaSession) => {
+                      const conceptName =
+                        conceptMap.get(vivaSession.concept_id)?.name ??
+                        vivaSession.concept_id.replace(/_/g, " ");
+                      const score = vivaSession.final_score ?? 0;
+                      const depth =
+                        vivaSession.score_details?.understanding_depth ??
+                        "surface";
+
+                      // Module vivas (e.g. module_2_viva) have no lesson page —
+                      // link back to the viva; regular concepts go to the lesson.
+                      const href = /_viva$/.test(vivaSession.concept_id)
+                        ? `/viva/${vivaSession.concept_id}`
+                        : `/learn/${vivaSession.concept_id}`;
+
+                      return (
+                        <Link
+                          key={vivaSession.id}
+                          href={href}
+                          className="group flex items-center justify-between rounded-md border border-border p-4 transition-colors hover:bg-muted/50"
+                        >
+                          <div className="flex min-w-0 items-center gap-4">
+                            <ScoreRing score={score} />
+                            <div className="min-w-0">
+                              <p className="truncate text-subtitle font-medium text-foreground group-hover:text-primary">
+                                {conceptName}
+                              </p>
+                              <p className="mt-0.5 text-caption text-muted-foreground">
+                                {formatDate(vivaSession.completed_at)}
+                              </p>
+                            </div>
+                          </div>
+                          <MasteryBadge depth={depth} />
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <EmptyState
+                    title="No Viva sessions yet"
+                    description="Start learning to take your first Viva!"
+                  />
+                )}
+              </CardContent>
+            </Card>
           </div>
 
           {/* ── Right Column ── */}
-          <div className="lg:col-span-1 space-y-6">
+          <div className="space-y-6 lg:col-span-1">
             {/* Next Action Card */}
-            <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-              <h2 className="text-base font-semibold text-gray-900 mb-4">
-                What to do next
-              </h2>
-              {nextAction ? (
-                <div className="space-y-3">
-                  <div>
-                    <p className="text-sm font-medium text-gray-800">
-                      {nextAction.name}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-1">
-                      {nextAction.cluster} · Difficulty {nextAction.difficulty}/5
-                    </p>
-                    <div className="flex items-center gap-2 mt-2">
-                      <div className="flex-1 bg-gray-200 rounded-full h-1.5">
-                        <div
-                          className="h-full rounded-full bg-blue-500"
-                          style={{
-                            width: `${Math.round(nextAction.mastery * 100)}%`,
-                          }}
-                        />
-                      </div>
-                      <span className="text-xs text-gray-500">
-                        {Math.round(nextAction.mastery * 100)}%
-                      </span>
+            <Card>
+              <CardHeader>
+                <CardTitle>What to do next</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {nextAction ? (
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-subtitle font-medium text-foreground">
+                        {nextAction.name}
+                      </p>
+                      <p className="mt-1 text-caption text-muted-foreground">
+                        {nextAction.cluster} · Difficulty {nextAction.difficulty}/5
+                      </p>
+                      <ProgressBar
+                        value={Math.round(nextAction.mastery * 100)}
+                        caption={`${Math.round(nextAction.mastery * 100)}%`}
+                        className="mt-2"
+                      />
                     </div>
+                    <Button
+                      className="w-full"
+                      size="lg"
+                      nativeButton={false}
+                      render={<Link href={`/learn/${nextAction.concept_id}`} />}
+                    >
+                      Start Learning →
+                    </Button>
                   </div>
-                  <Link
-                    href={`/learn/${nextAction.concept_id}`}
-                    className="block w-full text-center px-4 py-3 bg-blue-600 text-white
-                               rounded-xl text-sm font-semibold hover:bg-blue-700 transition"
-                  >
-                    Start Learning →
-                  </Link>
-                </div>
-              ) : (
-                <p className="text-sm text-gray-400">
-                  All concepts mastered! 🎉
-                </p>
-              )}
-            </div>
+                ) : (
+                  <EmptyState
+                    icon={PartyPopper}
+                    title="All concepts mastered!"
+                  />
+                )}
+              </CardContent>
+            </Card>
 
             {/* Due for Review */}
-            <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-              <h2 className="text-base font-semibold text-gray-900 mb-4">
-                Due for Review
-              </h2>
-              {reviewDue.length > 0 ? (
-                <div className="space-y-3">
-                  {reviewDue.slice(0, 5).map((item) => {
-                    const conceptName =
-                      conceptMap.get(item.concept_id)?.name ??
-                      item.concept_id.replace(/_/g, " ");
-                    const overdueDays = item.review_due_at
-                      ? daysOverdue(item.review_due_at)
-                      : 0;
+            <Card>
+              <CardHeader>
+                <CardTitle>Due for Review</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {reviewDue.length > 0 ? (
+                  <div className="space-y-3">
+                    {reviewDue.slice(0, 5).map((item) => {
+                      const conceptName =
+                        conceptMap.get(item.concept_id)?.name ??
+                        item.concept_id.replace(/_/g, " ");
+                      const overdueDays = item.review_due_at
+                        ? daysOverdue(item.review_due_at)
+                        : 0;
 
-                    return (
-                      <Link
-                        key={item.concept_id}
-                        href={`/viva/${item.concept_id}`}
-                        className="flex items-center justify-between p-3 rounded-lg border border-gray-100
-                                   hover:bg-gray-50 transition group"
-                      >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-gray-800 truncate group-hover:text-blue-700 transition">
-                            {conceptName}
-                          </p>
-                          <p className="text-xs text-red-500 mt-0.5">
-                            {overdueDays === 0
-                              ? "Due today"
-                              : `${overdueDays} day${overdueDays > 1 ? "s" : ""} overdue`}
-                          </p>
-                        </div>
-                        <span className="text-xs font-medium text-blue-600 flex-shrink-0">
-                          Review →
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="text-center py-4">
-                  <p className="text-sm text-gray-400">No reviews due ✓</p>
-                </div>
-              )}
-            </div>
+                      return (
+                        <Link
+                          key={item.concept_id}
+                          href={`/viva/${item.concept_id}`}
+                          className="group flex items-center justify-between rounded-md border border-border p-3 transition-colors hover:bg-muted/50"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-subtitle font-medium text-foreground group-hover:text-primary">
+                              {conceptName}
+                            </p>
+                            <p className="mt-0.5 text-caption text-destructive">
+                              {overdueDays === 0
+                                ? "Due today"
+                                : `${overdueDays} day${overdueDays > 1 ? "s" : ""} overdue`}
+                            </p>
+                          </div>
+                          <span className="flex-shrink-0 text-caption font-medium text-primary">
+                            Review →
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={CheckCircle2}
+                    title="No reviews due"
+                    className="py-4"
+                  />
+                )}
+              </CardContent>
+            </Card>
 
             {/* Thinking Style Card */}
-            <div className="bg-white rounded-xl shadow-sm p-6 border border-gray-100">
-              <h2 className="text-base font-semibold text-gray-900 mb-3">
-                Your Thinking Style
-              </h2>
-              {latestThinkingStyle ? (
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-lg">
-                    {THINKING_STYLE_MAP[latestThinkingStyle]?.slice(-2) ?? "🧠"}
+            <Card>
+              <CardHeader>
+                <CardTitle>Your Thinking Style</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {thinkingStyleConfig ? (
+                  <div className="flex items-center gap-3">
+                    <div className="flex size-10 items-center justify-center rounded-full bg-accent/40 text-accent-foreground">
+                      <thinkingStyleConfig.icon className="size-5" />
+                    </div>
+                    <div>
+                      <p className="text-subtitle font-medium text-foreground">
+                        {thinkingStyleConfig.label}
+                      </p>
+                      <p className="mt-0.5 text-caption text-muted-foreground">
+                        Detected from your Viva responses
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-800">
-                      {THINKING_STYLE_MAP[latestThinkingStyle] ??
-                        latestThinkingStyle}
-                    </p>
-                    <p className="text-xs text-gray-400 mt-0.5">
-                      Detected from your Viva responses
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-sm text-gray-400">
-                  Not yet determined — complete a Viva to find out
-                </p>
-              )}
-            </div>
+                ) : (
+                  <p className="text-caption text-muted-foreground">
+                    Not yet determined — complete a Viva to find out
+                  </p>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </div>
       </main>

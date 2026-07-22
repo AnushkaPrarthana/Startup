@@ -9,8 +9,8 @@ import { supabaseAdmin } from '@/lib/db/supabaseClient';
 export async function POST(request: NextRequest) {
   try {
     // 1. Auth check with createRouteHandlerClient
-    const cookieStore = cookies();
-    const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+    const cookieStore = await (cookies as any)();
+    const supabase = createRouteHandlerClient({ cookies: (() => cookieStore) as any });
     const { data: { session } } = await supabase.auth.getSession();
     
     if (!session) {

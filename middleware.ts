@@ -50,8 +50,9 @@ export async function middleware(request: NextRequest) {
       .from('student_model')
       .select('diagnostic_complete')
       .eq('user_id', session.user.id)
+      .eq('diagnostic_complete', true)
       .limit(1)
-      .single();
+      .maybeSingle();
 
     const diagnosticComplete = studentModel?.diagnostic_complete ?? false;
 

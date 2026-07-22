@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import VivaChat from "@/components/viva/VivaChat";
 import VivaSummary from "@/components/viva/VivaSummary";
@@ -31,6 +31,16 @@ interface QuestionScore {
   quality: string;
 }
 
+interface VivaFinalScore {
+  understanding_depth: 'wrong' | 'surface' | 'conceptual' | 'principled';
+  mastery_score: number;
+  thinking_style?: string;
+  misconceptions_detected?: string[];
+  confidence_gap?: string;
+  path_recommendation?: string;
+  evidence?: string;
+}
+
 // ─── Component ──────────────────────────────────────────────────────────────
 
 export default function VivaPageClient({
@@ -45,6 +55,7 @@ export default function VivaPageClient({
   const [error, setError] = useState<string | null>(null);
   const [vivaComplete, setVivaComplete] = useState(false);
   const [scores, setScores] = useState<QuestionScore[]>([]);
+  const [finalScore, setFinalScore] = useState<VivaFinalScore | null>(null);
 
   // ── Initialise session ──
   const initialiseSession = useCallback(async () => {
@@ -52,6 +63,7 @@ export default function VivaPageClient({
     setError(null);
     setVivaComplete(false);
     setScores([]);
+    setFinalScore(null);
 
     try {
       const res = await fetch("/api/viva/start", {
@@ -80,7 +92,14 @@ export default function VivaPageClient({
     }
   }, [conceptId]);
 
+  // Guard against React Strict Mode's double-invoked effect firing two
+  // concurrent /api/viva/start calls on mount (which race on the one-active-
+  // session unique index). The "Try again" button calls initialiseSession
+  // directly, so retries are unaffected.
+  const didInitRef = useRef(false);
   useEffect(() => {
+    if (didInitRef.current) return;
+    didInitRef.current = true;
     initialiseSession();
   }, [initialiseSession]);
 
@@ -134,10 +153,10 @@ export default function VivaPageClient({
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link
-              href={`/learn/${conceptId}`}
+              href={/_viva$/.test(conceptId) ? '/dashboard' : `/learn/${conceptId}`}
               className="px-5 py-2.5 rounded-xl text-sm font-medium border border-gray-300 text-gray-700 hover:bg-gray-50 transition"
             >
-              Go back to lesson
+              {/_viva$/.test(conceptId) ? 'Back to dashboard' : 'Go back to lesson'}
             </Link>
             <button
               onClick={initialiseSession}
@@ -158,6 +177,7 @@ export default function VivaPageClient({
         <VivaSummary
           conceptId={conceptId}
           scores={scores}
+          finalScore={finalScore}
           onRetakeViva={initialiseSession}
         />
       </div>
@@ -173,9 +193,13 @@ export default function VivaPageClient({
         firstQuestion={firstQuestion}
         thinkingStyle={thinkingStyle}
         totalQuestions={totalQuestions}
-        onVivaComplete={(completedScores: QuestionScore[]) => {
-          setVivaComplete(true);
+        onVivaComplete={(
+          completedScores: QuestionScore[],
+          completedFinalScore?: VivaFinalScore
+        ) => {
           setScores(completedScores);
+          setFinalScore(completedFinalScore ?? null);
+          setVivaComplete(true);
         }}
       />
     );

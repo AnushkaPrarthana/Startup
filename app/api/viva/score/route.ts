@@ -48,7 +48,7 @@ Return ONLY a valid JSON object with no markdown fences or extra text, matching 
 {
   "understanding_depth": "wrong | surface | conceptual | principled",
   "mastery_score": <integer 0-100>,
-  "thinking_style": "<observed style, e.g. analogy_first | first_principles | example_driven | abstract>",
+  "thinking_style": "exactly one of: analogy | math | systems | code | trial_error",
   "misconceptions_detected": ["<misconception string>", ...],
   "confidence_gap": "<description of the gap between the student's confidence and their actual understanding>",
   "path_recommendation": "<actionable next step for this student, e.g. rewatch video section X, review prerequisite Y>",
@@ -168,6 +168,9 @@ export async function POST(request: NextRequest) {
       temperature: 0.0,
       maxTokens: 512,
       responseFormat: { type: 'json_object' },
+      timeoutMs: 15000,
+      retries: 2,
+      allowMock: false, // a mock here yields NaN mastery_score — must be real
     });
 
     let parsedScore: VivaScore;

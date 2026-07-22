@@ -78,6 +78,9 @@ Return JSON only in this format:
         temperature: 0.0,
         maxTokens: 60,
         responseFormat: { type: 'json_object' },
+        timeoutMs: 10000,
+        retries: 2,
+        allowMock: false, // grading must be real, not the keyword mock
       }
     );
 
@@ -265,6 +268,9 @@ Return JSON:
         temperature: 0.4,
         maxTokens: 256,
         responseFormat: { type: 'json_object' },
+        timeoutMs: 12000,
+        retries: 2,
+        allowMock: false, // a mock "probe" would be an emotion/intent blob, not a question
       });
 
       let probeText: string;

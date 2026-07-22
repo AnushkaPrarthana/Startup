@@ -8,8 +8,8 @@ import { supabaseAdmin } from '@/lib/db/supabaseClient';
 export async function POST(request: NextRequest) {
   try {
     // 1. Auth check with createRouteHandlerClient
-    const cookieStore = cookies();
-    const supabase = createRouteHandlerClient({ cookies: () => cookieStore });
+    const cookieStore = await (cookies as any)();
+    const supabase = createRouteHandlerClient({ cookies: (() => cookieStore) as any });
     const { data: { session } } = await supabase.auth.getSession();
     
     if (!session) {
@@ -33,6 +33,39 @@ export async function POST(request: NextRequest) {
     }
 
     if (completedSession) {
+      // Auto-heal check: ensure student_model is also marked complete
+      const { data: studentModel } = await supabase
+        .from('student_model')
+        .select('diagnostic_complete')
+        .eq('user_id', userId)
+        .eq('diagnostic_complete', true)
+        .limit(1)
+        .maybeSingle();
+
+      if (!studentModel) {
+        console.log('[start/route] Auto-healing student_model diagnostic completion status...');
+        const { data: fullSession } = await supabase
+          .from('diagnostic_sessions')
+          .select('detected_archetype, assigned_track')
+          .eq('id', completedSession.id)
+          .single();
+
+        if (fullSession) {
+          await supabaseAdmin
+            .from('student_model')
+            .upsert({
+              user_id: userId,
+              concept_id: 'what_is_a_model',
+              thinking_style: fullSession.detected_archetype,
+              assigned_track: fullSession.assigned_track,
+              diagnostic_complete: true,
+              updated_at: new Date().toISOString()
+            }, {
+              onConflict: 'user_id,concept_id'
+            });
+        }
+      }
+
       return NextResponse.json({ 
         alreadyCompleted: true, 
         message: 'Diagnostic already completed',

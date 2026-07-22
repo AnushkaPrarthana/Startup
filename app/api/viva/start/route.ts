@@ -9,6 +9,7 @@ import {
   loadVivaQuestions,
   getQuestionCount,
 } from '@/lib/viva/questionLoader';
+import { isModuleViva } from '@/lib/viva/moduleViva';
 
 export async function POST(request: NextRequest) {
   try {
@@ -32,16 +33,20 @@ export async function POST(request: NextRequest) {
     }
     const userId = session.user.id;
 
-    // Step 3: Check if the student has watched >= 80% of the video
-    const vivaUnlocked = await checkIfVivaUnlocked(userId, conceptId);
-    if (!vivaUnlocked) {
-      return Response.json(
-        {
-          error: 'Video checkpoint not reached. Watch at least 80% of the video first.',
-          vivaLocked: true,
-        },
-        { status: 403 }
-      );
+    // Step 3: Check if the student has watched >= 80% of the video.
+    //   Module-level vivas (e.g. module_2_viva) are cumulative exams not tied
+    //   to a single video, so the per-video checkpoint gate does not apply.
+    if (!isModuleViva(conceptId)) {
+      const vivaUnlocked = await checkIfVivaUnlocked(userId, conceptId);
+      if (!vivaUnlocked) {
+        return Response.json(
+          {
+            error: 'Video checkpoint not reached. Watch at least 80% of the video first.',
+            vivaLocked: true,
+          },
+          { status: 403 }
+        );
+      }
     }
 
     // Step 4: Load the hardcoded questions from the concept JSON file
@@ -120,6 +125,43 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (sessionError || !sessionData) {
+      // A concurrent request (React Strict Mode's double-invoke, a double-tap,
+      // a retry, or a second tab) may have created the active session a
+      // microsecond earlier, tripping the one_active_viva_per_student_concept
+      // unique index (Postgres error 23505). That's not a failure — resume the
+      // session that won the race, exactly as migration 007 intends.
+      if (sessionError?.code === '23505') {
+        const { data: raced } = await supabaseAdmin
+          .from('viva_sessions')
+          .select('id, session_history, thinking_style')
+          .eq('student_id', userId)
+          .eq('concept_id', conceptId)
+          .eq('status', 'active')
+          .maybeSingle();
+
+        if (raced) {
+          const racedHistory = raced.session_history ?? [];
+          const resumeQuestion =
+            racedHistory.length > 0
+              ? racedHistory[racedHistory.length - 1].content
+              : firstQuestion;
+
+          return Response.json(
+            {
+              success: true,
+              sessionId: raced.id,
+              conceptId,
+              firstQuestion: resumeQuestion,
+              thinkingStyle: raced.thinking_style ?? thinkingStyle,
+              totalQuestions,
+              currentQuestionIndex: Math.floor(racedHistory.length / 4),
+              resumed: true,
+            },
+            { status: 200 }
+          );
+        }
+      }
+
       console.error('Failed to create Viva session:', sessionError);
       return Response.json({ error: 'Failed to create Viva session' }, { status: 500 });
     }

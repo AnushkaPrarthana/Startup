@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_validation",
+  "module_id": "module_2",
+  "name": "Validation, Cross-Validation & Tuning",
+  "cluster": "Module 2 · Validation & Deep Learning",
+  "difficulty": "advanced",
+  "video_ref": "m2_v6",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m2_unsupervised"],
+  "unlocks_concept_ids": ["m2_neural_networks"],
+  "summary": "High training accuracy is a trap. The Bias-Variance Tradeoff frames failure: underfitting (high bias, too simple) vs. overfitting (high variance, memorizes noise). Strict data-split hygiene (train / validation / locked test) and validation curves catch overfitting. K-Fold Cross-Validation rotates the validation fold to remove single-split luck, and hyperparameter search (GridSearchCV, RandomizedSearchCV, Bayesian/Optuna) tunes external settings — always wrapped in a Pipeline so scaling is fit inside each fold to prevent data leakage.",
+  "learning_objectives": [
+    "Diagnose overfitting and underfitting using learning and validation curves",
+    "Perform K-Fold Cross-Validation and automated hyperparameter optimization"
+  ],
+  "key_terms": [
+    "Bias-Variance Tradeoff",
+    "Underfitting vs. Overfitting",
+    "Train / Validation / Test split",
+    "K-Fold Cross-Validation",
+    "GridSearchCV / RandomizedSearchCV / Bayesian",
+    "Data leakage"
+  ],
+  "key_takeaways": [
+    "Underfitting = too simple (high bias); overfitting = too complex, memorizing noise (high variance) — the goal is the sweet spot between them.",
+    "K-Fold Cross-Validation averages performance across rotating folds, removing the luck of any single train/validation split.",
+    "Never let preprocessing see the test data — wrap scaling and the model in a Pipeline so each fold is fit independently and leakage is impossible."
+  ]
+}

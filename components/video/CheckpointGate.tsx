@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Lock } from "lucide-react";
 
 interface CheckpointGateProps {
   conceptId: string;
@@ -21,6 +22,18 @@ export default function CheckpointGate({
 }: CheckpointGateProps) {
   const [isUnlocked, setIsUnlocked] = useState<boolean>(initiallyUnlocked);
   const [checking, setChecking] = useState<boolean>(!initiallyUnlocked);
+
+  // ── Sync with the prop ──
+  // The parent (LessonClient) flips `initiallyUnlocked` to true the moment the
+  // video reports >= 80% watched. Because useState only seeds from a prop on
+  // mount, we need this effect so the gate opens in real time instead of
+  // waiting for a page refresh.
+  useEffect(() => {
+    if (initiallyUnlocked) {
+      setIsUnlocked(true);
+      setChecking(false);
+    }
+  }, [initiallyUnlocked]);
 
   // Check unlock status on mount
   useEffect(() => {
@@ -57,48 +70,45 @@ export default function CheckpointGate({
   // ── Loading state ──
   if (checking) {
     return (
-      <div className="w-full py-12 flex items-center justify-center">
-        <div className="text-gray-400 text-sm animate-pulse">
+      <div className="flex w-full items-center justify-center py-12">
+        <div className="animate-pulse text-caption text-neutral-400">
           Checking progress...
         </div>
       </div>
     );
   }
 
-  // ── Unlocked: render children ──
+  // ── Unlocked: render children (fade in for instant, smooth feedback) ──
   if (isUnlocked) {
-    return <>{children}</>;
+    return (
+      <div className="motion-safe:animate-[gateReveal_0.4s_ease-out]">
+        <style>{`
+          @keyframes gateReveal {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+          }
+        `}</style>
+        {children}
+      </div>
+    );
   }
 
   // ── Locked overlay ──
   return (
     <div className="relative w-full">
       {/* Blurred/greyed children behind the overlay */}
-      <div className="opacity-20 pointer-events-none select-none blur-sm">
+      <div className="pointer-events-none blur-sm select-none opacity-20">
         {children}
       </div>
 
       {/* Lock overlay */}
-      <div className="absolute inset-0 bg-gray-900/80 backdrop-blur-sm rounded-lg flex flex-col items-center justify-center">
-        {/* Lock icon */}
-        <svg
-          className="w-12 h-12 text-gray-400 mb-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          strokeWidth={1.5}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-          />
-        </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center rounded-lg bg-neutral-900/80 backdrop-blur-sm">
+        <Lock className="mb-4 size-12 text-neutral-400" strokeWidth={1.5} />
 
-        <p className="text-gray-300 text-lg font-medium">
+        <p className="text-title font-medium text-neutral-300">
           Complete the video to unlock your Viva
         </p>
-        <p className="text-gray-500 text-sm mt-2">
+        <p className="mt-2 text-caption text-neutral-500">
           Watch at least 80% of the concept video to continue
         </p>
       </div>

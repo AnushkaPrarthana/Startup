@@ -10,7 +10,7 @@ interface VivaChatProps {
   firstQuestion: string;
   thinkingStyle: string;
   totalQuestions: number;
-  onVivaComplete: (scores: QuestionScore[]) => void;
+  onVivaComplete: (scores: QuestionScore[], finalScore?: VivaFinalScore) => void;
 }
 
 interface QuestionScore {
@@ -20,6 +20,17 @@ interface QuestionScore {
   socratic_probe_text: string;
   student_probe_answer: string;
   quality: string;
+}
+
+// The structured result returned by /api/viva/score (LLM final evaluation).
+interface VivaFinalScore {
+  understanding_depth: 'wrong' | 'surface' | 'conceptual' | 'principled';
+  mastery_score: number;
+  thinking_style?: string;
+  misconceptions_detected?: string[];
+  confidence_gap?: string;
+  path_recommendation?: string;
+  evidence?: string;
 }
 
 interface RespondApiResponse {
@@ -196,9 +207,34 @@ export default function VivaChat({
 
       const data: RespondApiResponse = await res.json();
 
-      if (data.isComplete && data.scoresMetadata) {
+      if (data.isComplete) {
+        // Session finished. Show the "loading results" screen, then run final
+        // scoring server-side. /api/viva/score is what persists the LLM mastery
+        // score, updates student_model + spaced repetition, and upserts
+        // misconceptions — so it MUST be called here, not skipped.
         setIsSessionComplete(true);
-        onVivaComplete(data.scoresMetadata);
+        const finalScores = data.scoresMetadata ?? [];
+
+        try {
+          const scoreRes = await fetch('/api/viva/score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sessionId, conceptId }),
+          });
+
+          if (scoreRes.ok) {
+            const scoreData = await scoreRes.json();
+            onVivaComplete(finalScores, scoreData.score as VivaFinalScore);
+          } else {
+            // Scoring failed — still show the per-question summary (it falls
+            // back to a client-side grade) rather than trapping the student.
+            console.error('[VivaChat] Final scoring failed:', scoreRes.status);
+            onVivaComplete(finalScores);
+          }
+        } catch (scoreErr) {
+          console.error('[VivaChat] Final scoring request errored:', scoreErr);
+          onVivaComplete(finalScores);
+        }
         return;
       }
 

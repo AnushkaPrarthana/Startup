@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_capstone",
+  "module_id": "module_2",
+  "name": "Capstone: End-to-End ML System",
+  "cluster": "Module 2 · Deployment & Capstone",
+  "difficulty": "advanced",
+  "video_ref": "m2_v9",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m2_deployment"],
+  "unlocks_concept_ids": [],
+  "summary": "The capstone connects every Module 2 component into one automated assembly line. Phase 1 ingests raw operational data, runs EDA, and preprocesses (median/mode imputation, scaling, one-hot encoding) inside a reusable transformer. Phase 2 benchmarks Random Forest vs. XGBoost with 5-Fold Cross-Validation and tunes them with GridSearchCV, selecting the champion. Phase 3 serializes the winning pipeline with Joblib and serves it via FastAPI, verified with a live Postman prediction call.",
+  "learning_objectives": [
+    "Build an end-to-end predictive system from raw data to a live API",
+    "Deploy a validated, hyperparameter-tuned model as a functioning service"
+  ],
+  "key_terms": [
+    "Phase 1: Ingestion & EDA",
+    "Phase 2: Benchmarking & GridSearchCV",
+    "Phase 3: Serialization & Deployment",
+    "ColumnTransformer pipeline",
+    "Champion model selection",
+    "Postman verification"
+  ],
+  "key_takeaways": [
+    "Individual skills are just parts in separate garages — the capstone welds them into one drivable system.",
+    "Benchmark candidate models under cross-validation and tune with GridSearchCV before crowning a production champion.",
+    "Serialize the full pipeline with Joblib and serve it through FastAPI, then verify real-time predictions end to end."
+  ]
+}

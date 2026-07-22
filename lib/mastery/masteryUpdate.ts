@@ -104,21 +104,36 @@ export async function updateMastery(
     // Step 5: Upsert student_model record
     const now = new Date().toISOString();
 
+    // student_model.thinking_style is CHECK-constrained to the diagnosed
+    // archetypes (migration 008). The scoring LLM's *observed* style is
+    // free-form and often lands outside that enum (e.g. "example_driven"),
+    // which would fail the whole upsert — and with it the mastery + spaced
+    // repetition write. Only persist the observed style when it's valid;
+    // otherwise leave the student's diagnosed style untouched.
+    const VALID_THINKING_STYLES = new Set([
+      'analogy',
+      'math',
+      'systems',
+      'code',
+      'trial_error',
+    ]);
+
+    const upsertRow: Record<string, unknown> = {
+      user_id: userId,
+      concept_id: conceptId,
+      mastery_probability: newMastery,
+      viva_count: currentVivaCount + 1,
+      last_viva_at: now,
+      review_due_at: nextReviewDate.toISOString(),
+      updated_at: now,
+    };
+    if (VALID_THINKING_STYLES.has(vivaScore.thinking_style)) {
+      upsertRow.thinking_style = vivaScore.thinking_style;
+    }
+
     const { error: upsertError } = await supabaseAdmin
       .from('student_model')
-      .upsert(
-        {
-          user_id: userId,
-          concept_id: conceptId,
-          mastery_probability: newMastery,
-          thinking_style: vivaScore.thinking_style,
-          viva_count: currentVivaCount + 1,
-          last_viva_at: now,
-          review_due_at: nextReviewDate.toISOString(),
-          updated_at: now,
-        },
-        { onConflict: 'user_id,concept_id' }
-      );
+      .upsert(upsertRow, { onConflict: 'user_id,concept_id' });
 
     if (upsertError) {
       console.error('[masteryUpdate] Failed to upsert student_model:', upsertError);

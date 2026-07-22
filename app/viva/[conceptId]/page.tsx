@@ -6,6 +6,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import VivaPageClient from "./VivaPageClient";
+import { isModuleViva } from "@/lib/viva/moduleViva";
+import { loadConceptData } from "@/lib/viva/questionLoader";
 
 // ─── Page Props ─────────────────────────────────────────────────────────────
 
@@ -32,29 +34,41 @@ export default async function VivaPage({ params }: PageProps) {
   }
 
   // ── Checkpoint guard: must have watched >= 80% ──
-  const { data: checkpoint } = await supabase
-    .from("video_checkpoints")
-    .select("percentage_watched")
-    .eq("concept_id", conceptId)
-    .eq("user_id", session.user.id)
-    .gte("percentage_watched", 80)
-    .limit(1)
-    .single();
+  //   Module-level vivas (e.g. module_2_viva) are cumulative exams not tied to
+  //   a single video, so they skip the per-video checkpoint gate.
+  const moduleViva = isModuleViva(conceptId);
 
-  if (!checkpoint) {
-    redirect(`/learn/${conceptId}`);
+  if (!moduleViva) {
+    const { data: checkpoint } = await supabase
+      .from("video_checkpoints")
+      .select("percentage_watched")
+      .eq("concept_id", conceptId)
+      .eq("user_id", session.user.id)
+      .gte("percentage_watched", 80)
+      .limit(1)
+      .single();
+
+    if (!checkpoint) {
+      redirect(`/learn/${conceptId}`);
+    }
   }
 
   // ── Fetch concept name for display ──
-  const { data: concept } = await supabase
-    .from("concepts")
-    .select("name")
-    .eq("concept_id", conceptId)
-    .limit(1)
-    .single();
+  //   The `concepts` DB table is empty in this deployment, so resolve the name
+  //   from the concept JSON file (module vivas + authored concepts) first.
+  const conceptData = await loadConceptData(conceptId);
+  let conceptName: string =
+    conceptData?.name ?? conceptId.replace(/_/g, " ");
 
-  const conceptName: string = (concept as { name: string } | null)?.name
-    ?? conceptId.replace(/_/g, " ");
+  if (!conceptData) {
+    const { data: concept } = await supabase
+      .from("concepts")
+      .select("name")
+      .eq("concept_id", conceptId)
+      .limit(1)
+      .single();
+    conceptName = (concept as { name: string } | null)?.name ?? conceptName;
+  }
 
   // ── Get student thinking style ──
   const { data: studentModel } = await supabase
