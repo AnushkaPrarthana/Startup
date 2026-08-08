@@ -1,17 +1,221 @@
 {
-  "version": "1.0",
-  "description": "Registry for concept text explanations and ASCII/Mermaid flowcharts in different presentation styles.",
+  "version": "2.0",
+  "description": "Deep Dive content for the learn page panel. analogy_first = real-world story lens; math_first = how-it-works / technical lens.",
   "concepts": {
-    "gradient_descent": {
+    "m1_intro_ai": {
       "analogy_first": {
-        "title": "Gradient Descent — The Blindfolded Hiker",
-        "content": "Imagine you are at the top of a foggy mountain with a blindfold on. Your goal is to reach the lowest point (the valley). How do you do it?\n\n1. **Feel the Slope**: You feel the slope of the ground beneath your feet. If it slopes down to the left, you take a step left. If it slopes down to the right, you step right.\n2. **Take Proportional Steps**: You take steps proportional to the steepness of the slope. If it is very steep, you take a larger step; if it is almost flat, you take a tiny step.\n3. **Stop at the Bottom**: Once the ground feels completely flat (gradient is zero), you stop—you have reached the bottom of the valley.",
-        "flowchart_mermaid": "graph TD\n  Start([Start at mountain top]) --> Feel[Feel slope under feet]\n  Feel --> Step[Take step downhill proportional to slope]\n  Step --> Check{Is ground flat?}\n  Check -- No --> Feel\n  Check -- Yes --> End([Reached valley bottom])"
+        "title": "AI — From Bicycle to Co-Pilot",
+        "content": "Traditional software is like a bicycle: it only moves when you push every pedal and steer every inch. Modern AI is a co-pilot in the passenger seat — you give the destination and it helps navigate, spot hazards, and do the heavy lifting.\n\nThink of the spectrum with a fruit factory: **Machine Learning** is the sorter that learns to label apples vs oranges. **Generative AI** is the artist that paints a brand-new apple that never existed. **Agentic AI** is the manager running the whole orchard — taking a goal, breaking it into steps, using tools, and acting on its own.",
+        "flowchart_mermaid": "graph LR\n  Data[Raw Data] --> ML[Machine Learning: recognize patterns]\n  ML --> Gen[Generative AI: create new content]\n  Gen --> Agent[Agentic AI: autonomous goals]"
       },
       "math_first": {
-        "title": "Gradient Descent — Mathematical Convergence",
-        "content": "For a continuously differentiable loss function $L(\\theta)$, we want to find the parameter vector $\\theta$ that minimizes $L(\\theta)$.\n\nThe gradient vector $\\nabla L(\\theta)$ points in the direction of steepest ascent. Therefore, to minimize the function, we move in the opposite direction (steepest descent) by subtracting the gradient scaled by a learning rate $\\alpha$:\n\n$$\\theta_{t+1} = \\theta_t - \\alpha \\nabla L(\\theta_t)$$\n\nIf the learning rate $\\alpha$ is too large, the updates will overshoot the minimum and diverge. If $\\alpha$ is too small, convergence will be extremely slow.",
-        "flowchart_mermaid": "graph TD\n  Start([Initialize parameter theta_0]) --> Compute[Calculate gradient of loss function L]\n  Compute --> Update[Update parameter: theta = theta - alpha * gradient]\n  Update --> Check{Is gradient < tolerance?}\n  Check -- No --> Compute\n  Check -- Yes --> End([Parameters converged])"
+        "title": "The Statistical Backbone",
+        "content": "Traditional software is deterministic: hardcoded rules of the form 'if X then Y'. This fails on messy problems (speech, images, behavior) because there are too many edge cases to enumerate.\n\nModern AI replaces rules with **statistical models**. Like a meteorologist reading years of rainfall data, the model evaluates large datasets, estimates probabilities over patterns, and predicts the most likely output — without a human hardcoding every rule. That is why AI delivers execution ROI: it automates complex, pattern-based tasks.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m1_prompting": {
+      "analogy_first": {
+        "title": "The Five-Star Chef",
+        "content": "Walk into a five-star restaurant and say 'make me food' — the chef, brilliant but with no idea what you want, plays it safe and serves plain toast. A one-line prompt like 'write a marketing plan' gets you the digital equivalent.\n\nGive the chef a real order — 'a gluten-free pasta with garlic, olive oil, and fresh herbs' — and you get a masterpiece. The recipe is the **Role, Context, Task, Constraints, Output Format** framework.",
+        "flowchart_mermaid": "graph TD\n  R[Role: who the AI acts as] --> C[Context: background facts]\n  C --> T[Task: the exact action]\n  T --> Cn[Constraints: rules & guardrails]\n  Cn --> F[Output Format: how to structure it]\n  F --> Out([High-quality result])"
+      },
+      "math_first": {
+        "title": "Tokens, Context, and Hallucinations",
+        "content": "An LLM reads text as **tokens** (~4 characters each) and holds them in a fixed-size **context window** — its working memory. Overflow the window and the earliest tokens fall off the desk and are forgotten.\n\nA **hallucination** happens when the model, out of grounding, predicts a confident but fabricated answer — because at its core it predicts the next likely token, not verified facts. The fix is explicit context plus constraints that forbid ungrounded guessing.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m1_advanced_prompting": {
+      "analogy_first": {
+        "title": "Show Your Work",
+        "content": "An LLM is like a student on a hard math exam. Forced to answer instantly, it does five steps of mental math and often slips. Asked to write out every step line-by-line, it catches its own mistakes and lands on the right answer.\n\nThat is **Chain-of-Thought**. And **few-shot** prompting is like showing a new employee three perfect completed examples before asking them to fill out their own — they mirror the pattern exactly.",
+        "flowchart_mermaid": "graph LR\n  Q[Complex problem] --> S1[Step 1]\n  S1 --> S2[Step 2]\n  S2 --> S3[Step 3]\n  S3 --> A([Grounded final answer])"
+      },
+      "math_first": {
+        "title": "Zero-Shot vs Few-Shot vs CoT",
+        "content": "**Zero-shot**: describe the task with no examples and rely on pre-trained knowledge — great for simple tasks, inconsistent for strict formats. **Few-shot**: prepend high-quality input→output exemplars so the model mirrors structure, style, and tone reliably.\n\n**Chain-of-Thought**: each intermediate step the model writes enters its context, so step 2 conditions on step 1's result, reducing compounding errors. **System instructions** enforce this automatically across a whole session.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m1_ai_coding": {
+      "analogy_first": {
+        "title": "The Pre-Prepped Kitchen",
+        "content": "Traditional local setup is spending three hours cleaning and stocking a kitchen before you can chop a single vegetable — installing compilers, fixing version conflicts. Cloud dev in **Replit** hands you a fully prepped kitchen the second you log in.\n\nReplit's agent is your sous-chef: it generates code, reads the error stack trace to fix bugs, and explains logic line-by-line. **Lovable** is the interior designer — describe a UI and it builds the rooms.",
+        "flowchart_mermaid": ""
+      },
+      "math_first": {
+        "title": "Two-Stage Full-Stack Workflow",
+        "content": "**Backend (Replit):** describe logic in natural language → the agent scaffolds the code, you execute it in the cloud, and on an error it identifies the broken line, explains the failure, and proposes a fix.\n\n**Frontend (Lovable):** a text prompt like 'a dashboard with a search bar, data table, and dark-mode toggle' compiles to HTML/CSS/JS components you refine conversationally. Pairing the two prototypes a full-stack app in a fraction of the usual time — but always review and test the generated code.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m1_data_workflows": {
+      "analogy_first": {
+        "title": "The Open-Book Exam",
+        "content": "Without RAG, the AI is a student answering a hard exam from memory — it may misremember a rare detail and hallucinate. With **RAG**, it takes an open-book exam: it scans your uploaded document, finds the exact relevant paragraphs, and reads them right before answering.\n\nMessy data is like unwashed vegetables — you wash, trim, and chop before cooking. Code Interpreter tools do that cleaning automatically.",
+        "flowchart_mermaid": "graph LR\n  Doc[Upload PDF/CSV] --> Ret[Retrieve relevant passages]\n  Ret --> Gen[Generate source-grounded answer]"
+      },
+      "math_first": {
+        "title": "Retrieval + Automated Transformation",
+        "content": "**RAG** doesn't memorize the file into the model — it retrieves the specific passages relevant to your question and grounds the response in them, which is why answers stay factual on long documents.\n\n**Automated data transformation** runs code behind the chat: it inspects a raw CSV, fixes missing/duplicate/mis-typed values, runs calculations from plain-English requests, and plots charts. Always validate key statistics against the raw source.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m1_image_video": {
+      "analogy_first": {
+        "title": "The Right Specialist for the Shot",
+        "content": "Image tools each have a personality: **Ideogram** is a master sign-painter (perfect text), **Krea** a magic sketchpad (real-time), **Midjourney** a Hollywood cinematographer (artistic), **Flux** a commercial studio camera (photoreal).\n\nVideo adds time: **Kling** is a stunt coordinator (physics), **Luma** a camera on a 3D rail (depth/parallax), **Veo/Runway** a professional studio crew (director-level control).",
+        "flowchart_mermaid": ""
+      },
+      "math_first": {
+        "title": "Prompt Parameters that Matter",
+        "content": "Diffusion models generate pixels from text; video models generate ~24 frames/sec while approximating physics and camera motion.\n\nControl images with three dials: **text accuracy** (wrap exact words in quotes), **style/medium** ('35mm film', 'flat vector'), and **aspect ratio** (16:9, 9:16, 1:1). Direct video like a film set: specify **lighting**, **camera angle**, and **camera movement** (pan, tilt, zoom, tracking).",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m1_audio_voice": {
+      "analogy_first": {
+        "title": "From Recording Studio to Control Panel",
+        "content": "Ten years ago audio meant renting a studio, hiring a voice actor, and a composer — change one word and you re-recorded everything. AI turns that into an instant control panel.\n\n**ElevenLabs** is a remote with precision dials for human emotion and pacing. **Suno/Udio** are a world-class studio band — give them a clear instruction sheet (genre, tempo, instruments, mood) and they play your track.",
+        "flowchart_mermaid": ""
+      },
+      "math_first": {
+        "title": "Voice Dials & the 4 Music Pillars",
+        "content": "In **ElevenLabs**: **Stability** trades consistency (high) vs. emotional range (low, ~30–50%); **Clarity/Similarity** sharpens the voice (~70–85%); **Style Exaggeration** amplifies performance. Voice cloning requires explicit written consent.\n\nIn **Suno/Udio**, structure every prompt with four pillars: **Genre**, **Tempo (BPM)**, **Instrumentation**, and **Mood** — and toggle Instrumental on for backing tracks. Keep music quieter than narration in the final mix.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m1_multimodal": {
+      "analogy_first": {
+        "title": "From Ingredients to a Meal",
+        "content": "Isolated AI assets are like buying each ingredient from a different store — great on their own, but not a meal until you combine them in one pan. Your text script, video clips, voiceover, and music are specialist musicians in separate soundproof rooms; the editor is the conductor who makes them a unified concert.\n\nBring everything into one timeline, then curate like an executive editor with a red pen.",
+        "flowchart_mermaid": ""
+      },
+      "math_first": {
+        "title": "Asset Gaps & Human-in-the-Loop",
+        "content": "Chaining models produces **asset gaps**: pacing mismatches (12s voiceover over a 5s clip), visual drift (different lighting between runs), and audio clashing (music overpowering narration).\n\nA multi-track editor (CapCut / DaVinci Resolve) lets you stretch, trim, and sync. **Human-in-the-loop curation** then handles four controls: trimming dead space, syncing cuts to speech beats, ducking music under narration, and checking visual consistency.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m1_capstone": {
+      "analogy_first": {
+        "title": "A 3D Printer for Digital Products",
+        "content": "Launching a business used to mean months and thousands of dollars for a prototype, logo, and promo. Your Module 1 toolkit is a 3D printer for digital products: feed in the blueprint and it prints landing pages, logos, pitch videos, and narration in minutes.\n\nYou run three phases — strategy, web build, and asset synthesis — and assemble them into one live product.",
+        "flowchart_mermaid": "graph LR\n  P1[Phase 1: Strategy & Copy - LLM] --> P2[Phase 2: Web Build - Lovable/Replit]\n  P2 --> P3[Phase 3: Assets - Ideogram/ElevenLabs/Kling]\n  P3 --> Live([Published prototype])"
+      },
+      "math_first": {
+        "title": "The End-to-End Toolchain",
+        "content": "**Phase 1 (Strategy):** an LLM performs market-gap analysis, defines the value proposition, and writes brand copy. **Phase 2 (Web):** Lovable builds the landing page from that copy; Replit adds interactive logic and hosting. **Phase 3 (Assets):** Ideogram renders the logo, ElevenLabs the voiceover, Kling/Runway the pitch video — embedded into the live prototype.\n\nEvaluate against four standards: visual consistency, message clarity, tool-chain execution, and functional user flow.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_ml_paradigms": {
+      "analogy_first": {
+        "title": "The Recipe Book vs. The Seasoned Chef",
+        "content": "Traditional coding is a strict recipe book: a human writes every step, and the moment an unexpected ingredient shows up — a spammer types 'F-R-E-E' instead of 'FREE' — the recipe breaks and you must hand-write a new rule.\n\nMachine learning is a **seasoned chef** who has tasted thousands of dishes. Nobody hands them a recipe; they learned the underlying flavor relationships from the data itself. **Supervised** learning is studying with flashcards (question on front, correct answer on back). **Unsupervised** learning is being handed a box of mixed Lego with no instructions and grouping the bricks by their natural patterns.",
+        "flowchart_mermaid": "graph TD\n  ML[Machine Learning] --> Sup[Supervised: labeled data]\n  ML --> Uns[Unsupervised: unlabeled data]\n  Sup --> Cls[Classification: discrete buckets]\n  Sup --> Reg[Regression: continuous numbers]\n  Uns --> Clu[Clustering: group similar]\n  Uns --> Dim[Dimensionality Reduction: simplify]"
+      },
+      "math_first": {
+        "title": "Data + Answers → Rules",
+        "content": "Traditional software: **Data + Rules → Answers**. The programmer supplies the rules. Machine learning inverts it: **Data + Answers → Rules** — you supply examples and the algorithm extracts the mapping.\n\n**Supervised** trains on labeled targets. If the label is a discrete category (spam/not-spam) it's **Classification**; if it's a continuous quantity (house price) it's **Regression**. **Unsupervised** has no target column: **Clustering** discovers natural groups, and **Dimensionality Reduction** compresses many correlated features into a few informative ones.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_eda_stats": {
+      "analogy_first": {
+        "title": "Muddy Water in the Race Car",
+        "content": "You can build a million-dollar race-car engine, but fill the tank with muddy water and it won't run. Your data is that fuel — dirty data means worthless predictions no matter how good the model.\n\nTo read your data's shape: the **mean** is the average, but one billionaire walking into a room of $50k earners drags it to millions. The **median** — the middle value — stays put at $50k, so comparing the two instantly reveals skew. Preprocessing is prepping ingredients: wash (fix missing values), translate words to numbers (encoding), and cut everything to a uniform size (scaling) before it hits the pan.",
+        "flowchart_mermaid": "graph LR\n  Raw[Raw Data] --> Miss[Handle Missing Values]\n  Miss --> Enc[Categorical Encoding]\n  Enc --> Scale[Feature Scaling]\n  Scale --> Ready[Prepared ML Dataset]"
+      },
+      "math_first": {
+        "title": "Center, Spread, and Scale",
+        "content": "**Center:** mean (pulled by outliers) vs. median (robust). **Spread:** variance is the average squared distance from the mean; standard deviation is its square root, returning to the original units. Many algorithms assume a roughly **normal** (bell-shaped) distribution.\n\n**Encoding:** Label-encode ordinal categories (Small=0, Medium=1, Large=2); One-Hot-encode nominal ones so the model never assumes Blue > Green. **Scaling:** Standardization centers to mean 0, std 1; Min-Max squashes to [0,1]. Without scaling, a feature ranging 500–5000 dwarfs one ranging 1–5 purely by magnitude.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_regression": {
+      "analogy_first": {
+        "title": "The Taxi Fare and the Foggy Mountain",
+        "content": "Linear Regression is a **taxi fare**: total cost y = (rate per mile w × distance x) + base fare b. The algorithm starts with random guesses for the rate and base fare and adjusts them until the line fits.\n\nHow does it know which way to adjust? **Gradient Descent** — you're blindfolded on a foggy mountain wanting the valley floor (lowest error). You feel the slope under your feet and step downhill, again and again, until the ground is flat. For yes/no questions, Logistic Regression bends that straight line through an **S-shaped Sigmoid pipe** so the output can only land between 0 and 1 — a probability.",
+        "flowchart_mermaid": "graph LR\n  X[Input x] --> Lin[z = wx + b]\n  Lin --> Sig[Sigmoid squashes to 0-1]\n  Sig --> Th{prob >= 0.5?}\n  Th -->|Yes| C1[Class 1]\n  Th -->|No| C0[Class 0]"
+      },
+      "math_first": {
+        "title": "Cost Functions & the Sigmoid",
+        "content": "Linear Regression minimizes **MSE = (1/n)Σ(yᵢ − ŷᵢ)²**. Squaring makes errors positive and punishes large mistakes disproportionately (off by 10 → penalty 100). Gradient Descent walks the weights down this bowl-shaped cost surface to the minimum.\n\nLogistic Regression feeds z = wx + b through **σ(z) = 1 / (1 + e⁻ᶻ)**, mapping any real number to (0,1) as a probability, then thresholds at 0.5 to form a decision boundary. Evaluate regression with **RMSE** (error in real units) and **R²** (variance explained); evaluate classification with **Precision, Recall, and F1** — accuracy alone misleads on imbalanced data.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_ensembles": {
+      "analogy_first": {
+        "title": "A Panel of 100 Experts",
+        "content": "Would you make a huge decision on one person's opinion? Even a smart expert has blind spots. A **Decision Tree** is a game of 20 Questions — yes/no splits narrowing to an answer — but a single deep tree is like a student who memorized the practice test including its typos: perfect on practice, hopeless on the real exam.\n\nSo we build a **team**. **Bagging (Random Forest)** is 100 experts in separate rooms, each seeing a random slice of data, then voting — cancelling out individual errors. **Boosting (XGBoost)** is a relay of doctors: each new one focuses on the symptoms the previous ones got wrong.",
+        "flowchart_mermaid": "graph TD\n  T[Decision Tree overfits] --> B[Bagging: parallel trees vote]\n  T --> Bo[Boosting: sequential error-fixing]\n  B --> RF[Random Forest: cuts variance]\n  Bo --> XGB[XGBoost: cuts bias]"
+      },
+      "math_first": {
+        "title": "Bagging vs. Boosting",
+        "content": "Trees split to maximize **Information Gain**, reducing impurity measured by **Entropy** or **Gini**. Unconstrained, a single tree drives impurity to zero by isolating every point — high variance, poor generalization.\n\n**Bagging** trains trees in parallel on bootstrapped samples with random feature subsets; averaging/voting reduces **variance**. **Boosting** trains trees sequentially, each weighting the prior tree's residual errors; it reduces **bias**. Random Forest is the fast robust default; XGBoost reaches state-of-the-art on tabular data but needs learning-rate tuning to avoid fitting noise. **Feature importance** ranks how much each input reduces impurity across the ensemble.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_unsupervised": {
+      "analogy_first": {
+        "title": "Coffee Hubs and the 3D Shadow",
+        "content": "**K-Means:** you run a delivery company placing 3 hubs so every home is near one. Drop 3 hubs randomly, assign each home to its nearest hub, move each hub to the center of its homes, and repeat until the hubs stop moving. That's clustering unlabeled data.\n\n**PCA:** you hold a complex 3D sculpture and want to capture it on flat paper. A bad angle casts a shapeless blob; the *optimal* angle casts a shadow that preserves the whole outline. PCA finds that optimal angle mathematically — rotating a 50-dimensional dataset to project it onto 2 axes that keep most of the shape.",
+        "flowchart_mermaid": "graph LR\n  Init[Place K centroids] --> Assign[Assign points to nearest]\n  Assign --> Move[Move centroids to mean]\n  Move --> Check{Moved?}\n  Check -->|Yes| Assign\n  Check -->|No| Done[Converged clusters]"
+      },
+      "math_first": {
+        "title": "Centroids, Elbows & Principal Components",
+        "content": "**K-Means** minimizes within-cluster squared distance (inertia). Pick **K** with the Elbow Method (the bend where adding clusters stops helping) and confirm with **Silhouette Scores** (−1 to +1; near +1 = well-separated).\n\n**PCA** fights the curse of dimensionality by computing new orthogonal axes — **Principal Components** — ordered by variance captured. PC1 lies along the direction of greatest spread; PC2 is perpendicular, capturing the next most. The **explained variance ratio** tells you how much information each keeps; the top 2–3 components often retain 85–95% of a 50-column dataset, making it plottable and faster to model.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_validation": {
+      "analogy_first": {
+        "title": "Cramming the Practice Test",
+        "content": "You memorize a practice test's exact answers, score 100%, then freeze on the real exam with different questions. That's **overfitting** — self-deception from high training accuracy. The opposite, **underfitting**, is a player with a broken shooting form who misses the same way every time.\n\nThe fix is exam hygiene: your **training set** is the handbook, your **validation set** is the practice drive with an instructor, and your **test set** is the official exam locked in a safe — peek at it early and you've cheated (**data leakage**). **K-Fold Cross-Validation** is a panel of judges scoring from five angles, then averaging, so no single lucky split fools you.",
+        "flowchart_mermaid": "graph LR\n  Data[Dataset] --> Tr[Train 60-70%]\n  Data --> Va[Validation 15-20%]\n  Data --> Te[Test: locked vault]\n  Tr --> KF[K-Fold CV rotates validation fold]"
+      },
+      "math_first": {
+        "title": "Bias-Variance & Leakage-Free Tuning",
+        "content": "Total error decomposes into **bias** (too-simple model) and **variance** (too-complex model). The validation curve's lowest point is the sweet spot: training error keeps falling while validation error turns back up — that turn is the overfitting threshold.\n\n**K-Fold CV** splits training data into K folds, trains on K−1 and validates on the rest, rotating K times and averaging — a robust estimate free of single-split luck. Tune hyperparameters with **GridSearchCV** (exhaustive), **RandomizedSearchCV** (sampled), or **Bayesian/Optuna** (learns from prior trials). Wrap scaling + model in a **Pipeline** so each fold fits its own scaler — otherwise validation statistics leak into training.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_neural_networks": {
+      "analogy_first": {
+        "title": "The Concert Decision and the Light Switch",
+        "content": "A single neuron decides like you choosing whether to attend a concert: inputs are 'is the weather nice?', 'is the ticket cheap?', 'is my best friend going?'. You turn up the **weight** (volume knob) on what matters — friend going gets a big weight, ticket price almost none — add your baseline mood (**bias**), and get a score.\n\nStack neurons in layers and they learn edges → shapes → faces on their own. The trick is the **activation function**: **ReLU** is a light switch that stays off for negative signals and passes positive ones through. Without that bend, a hundred layers collapse into one straight line and learn nothing curved.",
+        "flowchart_mermaid": "graph LR\n  In[Inputs x] --> H1[Hidden Layer ReLU]\n  H1 --> H2[Hidden Layer ReLU]\n  H2 --> Out[Output Softmax]\n  Out --> Loss[Loss] -->|backprop| H1"
+      },
+      "math_first": {
+        "title": "Forward Pass, Backprop & the Chain Rule",
+        "content": "A neuron computes **z = Σ(wᵢxᵢ) + b**, then applies a non-linearity: **ReLU(z) = max(0, z)** in hidden layers, **Softmax** at the output to turn logits into class probabilities that sum to 1.\n\nTraining loops four steps: **forward propagation** produces ŷ; a **loss function** scores the error vs. y; **backpropagation** applies the chain rule (∂Loss/∂w = ∂Loss/∂out · ∂out/∂z · ∂z/∂w) to get each weight's gradient; and **gradient descent** updates New Weight = Old Weight − (learning rate × gradient). Use classical ML for tabular data; reach for neural nets on unstructured data (images, audio, text) at scale.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_deployment": {
+      "analogy_first": {
+        "title": "The Secret Sauce and the Restaurant Waiter",
+        "content": "You perfect a secret sauce, but the recipe only exists on a notebook page on your counter — no customer can taste it. That's the **Production Gap**: a 98%-accurate model trapped in a Jupyter notebook is useless.\n\nA **Pipeline** is a beverage assembly line: raw bottle in one end, sealed labeled product out the other — wash, fill, cap linked so nothing is skipped. **Serialization (Joblib)** freeze-dries that whole line into a sealed pouch you carry to the server and rehydrate instantly. **FastAPI** is the **waiter**: the app (customer) hands over a JSON order, the waiter carries it to the model (kitchen), and brings back the prediction — validating the order slip before it ever reaches the chef.",
+        "flowchart_mermaid": "graph LR\n  App[Client App] -->|JSON payload| API[FastAPI + Pydantic]\n  API --> Pipe[Pipeline: impute-scale-encode-predict]\n  Pipe --> API\n  API -->|prediction + confidence| App"
+      },
+      "math_first": {
+        "title": "Pipelines, Joblib & REST Serving",
+        "content": "A **Scikit-Learn Pipeline** chains transformers (imputer → scaler → encoder) with the estimator into one object, so inference applies the exact parameters fit during training — eliminating skew and leakage.\n\n**Joblib** serializes that live pipeline to a portable `.joblib` artifact (faster than Pickle for large NumPy arrays); the server deserializes it once at startup. **FastAPI** exposes a `/predict` POST endpoint where **Pydantic** validates the JSON schema before inference — bad or missing fields are rejected up front. In production, monitor **model drift**: when live input distributions shift away from training data, retrain and redeploy the artifact.",
+        "flowchart_mermaid": ""
+      }
+    },
+    "m2_capstone": {
+      "analogy_first": {
+        "title": "From Scattered Garages to One Assembly Line",
+        "content": "You built a perfect engine in one garage, a transmission in another, a chassis in a third. Each part is excellent — but nobody can drive a pile of parts in separate garages. The capstone connects them into a single conveyor belt that rolls out a working car.\n\nPhase 2 is like a **head-chef audition**: you don't hire the first candidate. You bring in two (Random Forest and XGBoost), test them across five dinner services (5-Fold Cross-Validation), fine-tune their recipes (GridSearchCV), and hire whoever cooks best under real conditions.",
+        "flowchart_mermaid": "graph LR\n  P1[Phase 1: Ingest + EDA + Preprocess] --> P2[Phase 2: Benchmark + CV + GridSearch]\n  P2 --> P3[Phase 3: Serialize + FastAPI + Verify]"
+      },
+      "math_first": {
+        "title": "Three Phases, One Champion",
+        "content": "**Phase 1:** ingest raw operational data, run EDA, and bundle median/mode imputation, scaling, and one-hot encoding into a reusable `ColumnTransformer`. **Phase 2:** benchmark Random Forest vs. XGBoost under 5-Fold Cross-Validation, then tune with GridSearchCV; the highest, lowest-variance CV score wins.\n\n**Phase 3:** `joblib.dump` the champion `Pipeline`, load it in a FastAPI app, and verify a live POST to `/predict` returns a prediction with confidence. The result: a leakage-free, validated, deployable microservice — not a notebook.",
+        "flowchart_mermaid": ""
       }
     }
   }

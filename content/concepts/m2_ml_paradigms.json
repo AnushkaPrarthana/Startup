@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_ml_paradigms",
+  "module_id": "module_2",
+  "name": "ML Paradigms: Supervised vs. Unsupervised",
+  "cluster": "Module 2 · Fundamentals",
+  "difficulty": "beginner",
+  "video_ref": "m2_v1",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_intro_ai"],
+  "unlocks_concept_ids": ["m2_eda_stats"],
+  "summary": "Machine learning flips traditional software: instead of a human writing explicit rules (Data + Rules → Answers), you give the algorithm data and answers and it learns the rules itself (Data + Answers → Rules). Problems split into Supervised learning on labeled data (Classification for categories, Regression for continuous numbers) and Unsupervised learning on unlabeled data (Clustering to group, Dimensionality Reduction to simplify).",
+  "learning_objectives": [
+    "Differentiate rule-based software from data-driven machine learning",
+    "Classify problems into Supervised (Regression/Classification) vs. Unsupervised (Clustering/Dimensionality Reduction) paradigms",
+    "Map real-world business problems to the correct ML paradigm"
+  ],
+  "key_terms": [
+    "Rule-based vs. data-driven",
+    "Supervised learning (labeled data)",
+    "Classification vs. Regression",
+    "Unsupervised learning (unlabeled data)",
+    "Clustering & Dimensionality Reduction"
+  ],
+  "key_takeaways": [
+    "Traditional code is Data + Rules → Answers; ML is Data + Answers → Rules (learned patterns).",
+    "Supervised = an answer key exists: Classification predicts discrete buckets, Regression predicts continuous numbers.",
+    "Unsupervised = no answer key: Clustering finds natural groups, Dimensionality Reduction compresses many features."
+  ]
+}

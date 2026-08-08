@@ -1,0 +1,27 @@
+{
+  "concept_id": "m1_audio_voice",
+  "module_id": "module_1",
+  "name": "AI Audio & Voice Generation",
+  "cluster": "Module 1 · Creation Toolkit",
+  "difficulty": "intermediate",
+  "video_ref": "m1_v7",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_intro_ai"],
+  "unlocks_concept_ids": ["m1_multimodal"],
+  "summary": "AI turns studio-grade audio production into an instant control panel. ElevenLabs synthesizes natural voiceovers with Stability, Clarity, and Style dials, while Suno and Udio generate custom royalty-free music from Genre, Tempo, Instrumentation, and Mood prompts.",
+  "learning_objectives": [
+    "Generate natural, human-sounding voiceovers using text-to-speech tools",
+    "Prompt music AI to create custom royalty-free background tracks matching a project's tone"
+  ],
+  "key_terms": [
+    "Speech synthesis (ElevenLabs)",
+    "Stability / Clarity / Style Exaggeration",
+    "Voice cloning ethics",
+    "Music generation (Suno, Udio)"
+  ],
+  "key_takeaways": [
+    "In ElevenLabs, Stability trades consistency vs. emotion and Clarity sharpens vocal precision; always get consent before voice cloning.",
+    "Build music prompts from four pillars: Genre, Tempo, Instrumentation, and Mood (toggle Instrumental for backing tracks).",
+    "Keep background music quieter than narration, and mind commercial-licensing tiers before monetizing."
+  ]
+}

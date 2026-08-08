@@ -1,0 +1,27 @@
+{
+  "concept_id": "m1_prompting",
+  "module_id": "module_1",
+  "name": "Text-Based AI & Prompt Engineering",
+  "cluster": "Module 1 · Foundations",
+  "difficulty": "beginner",
+  "video_ref": "m1_v2",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_intro_ai"],
+  "unlocks_concept_ids": ["m1_advanced_prompting"],
+  "summary": "LLMs process text as tokens inside a limited context window, and will hallucinate when they run out of grounding. Structured prompting using the Role, Context, Task, Constraints, and Output Format framework turns a generic model into a precise professional partner.",
+  "learning_objectives": [
+    "Deconstruct and craft multi-step prompts using the Role/Context/Task/Constraints/Format framework",
+    "Mitigate LLM hallucinations and manage token/context-window limits effectively"
+  ],
+  "key_terms": [
+    "Token",
+    "Context window",
+    "Hallucination",
+    "Role, Context, Task, Constraints, Output Format"
+  ],
+  "key_takeaways": [
+    "AI reads in tokens (~4 characters each) and holds a limited context window — keep prompts clean so key facts don't fall off the desk.",
+    "Hallucinations are confident guesses; prevent them with explicit background context and strict constraints.",
+    "Structure every serious prompt with the five pillars: Role, Context, Task, Constraints, and Output Format."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_deployment",
+  "module_id": "module_2",
+  "name": "Predictive Pipelines & Deployment",
+  "cluster": "Module 2 · Deployment & Capstone",
+  "difficulty": "advanced",
+  "video_ref": "m2_v8",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m2_neural_networks"],
+  "unlocks_concept_ids": ["m2_capstone"],
+  "summary": "A 98%-accurate model trapped in a notebook is worthless — that's the Production Gap. A Scikit-Learn Pipeline bundles preprocessing (impute, scale, encode) with the model so raw data is transformed identically at inference, killing data leakage. Joblib serializes the whole pipeline into a portable .joblib file that a server deserializes into memory. FastAPI then serves it as a REST API: it validates incoming JSON with Pydantic, runs the pipeline, and returns predictions with confidence — like a waiter carrying orders between the customer (app) and kitchen (model).",
+  "learning_objectives": [
+    "Serialize trained models and preprocessing into a single pipeline artifact",
+    "Deploy an ML model as a production REST API with FastAPI"
+  ],
+  "key_terms": [
+    "Production Gap",
+    "Scikit-Learn Pipeline",
+    "Serialization (Joblib / Pickle)",
+    "REST API",
+    "FastAPI & Pydantic validation",
+    "Model drift"
+  ],
+  "key_takeaways": [
+    "Package preprocessing and the model in one Pipeline so production data is transformed with the exact parameters learned in training.",
+    "Joblib freeze-dries the live pipeline to disk; the server rehydrates it instantly instead of retraining.",
+    "FastAPI + Pydantic validate the JSON payload before it reaches the model, then return the prediction and confidence in milliseconds — and monitor for model drift over time."
+  ]
+}

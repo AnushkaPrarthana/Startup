@@ -1,0 +1,23 @@
+{
+  "_comment": "Maps each concept_id to its Bunny Stream video GUID. Upload a video (see docs/bunny_setup.md or npm run upload:video), copy the returned GUID, and paste it here. Empty string = not uploaded yet (player shows the placeholder). optional per-variant object supported: { \"analogy_first\": \"guid\", \"math_first\": \"guid\" }.",
+  "videos": {
+    "m1_intro_ai": "c06a5ebc-6757-4c1c-ae5b-e39e5a9f37c8",
+    "m1_prompting": "",
+    "m1_advanced_prompting": "",
+    "m1_ai_coding": "",
+    "m1_data_workflows": "",
+    "m1_image_video": "",
+    "m1_audio_voice": "",
+    "m1_multimodal": "",
+    "m1_capstone": "",
+    "m2_ml_paradigms": "",
+    "m2_eda_stats": "",
+    "m2_regression": "",
+    "m2_ensembles": "",
+    "m2_unsupervised": "",
+    "m2_validation": "",
+    "m2_neural_networks": "",
+    "m2_deployment": "",
+    "m2_capstone": ""
+  }
+}

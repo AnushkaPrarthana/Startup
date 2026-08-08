@@ -1,0 +1,27 @@
+{
+  "concept_id": "m1_data_workflows",
+  "module_id": "module_1",
+  "name": "Data & Productivity AI Workflows",
+  "cluster": "Module 1 · Creation Toolkit",
+  "difficulty": "intermediate",
+  "video_ref": "m1_v5",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_advanced_prompting"],
+  "unlocks_concept_ids": ["m1_multimodal"],
+  "summary": "Native AI data tools turn unstructured files and messy spreadsheets into clean insights. Retrieval-Augmented Generation (RAG) grounds answers in your uploaded documents, and Code Interpreter tools automatically clean, process, and visualize raw data.",
+  "learning_objectives": [
+    "Analyze large PDF documents and CSV files using AI chat interfaces",
+    "Extract quantitative statistics and structured insights from raw data"
+  ],
+  "key_terms": [
+    "Retrieval-Augmented Generation (RAG)",
+    "Source-grounded answers",
+    "Advanced Data Analysis / Code Interpreter",
+    "Data cleaning & visualization"
+  ],
+  "key_takeaways": [
+    "RAG is an open-book exam: the AI retrieves the exact relevant passages from your document before answering, preventing hallucinations.",
+    "Code Interpreter tools clean missing/duplicate data, run calculations from plain-English requests, and generate charts automatically.",
+    "Always scrub sensitive data before uploading and validate key numbers against the source."
+  ]
+}

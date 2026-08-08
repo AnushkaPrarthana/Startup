@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_regression",
+  "module_id": "module_2",
+  "name": "Regression & Classification",
+  "cluster": "Module 2 · Core Algorithms",
+  "difficulty": "intermediate",
+  "video_ref": "m2_v3",
+  "duration": "20 min",
+  "prerequisite_concept_ids": ["m2_eda_stats"],
+  "unlocks_concept_ids": ["m2_ensembles"],
+  "summary": "Linear Regression fits a line y = wx + b to predict continuous numbers, measuring error with Mean Squared Error and minimizing it via Gradient Descent (rolling downhill on the cost surface to the best weight and bias). Logistic Regression handles yes/no decisions by passing that line through the Sigmoid function, squashing output to a 0–1 probability, then applying a 0.5 threshold to draw a decision boundary. Regression is judged by RMSE and R²; classification by Accuracy, Precision, Recall, and F1.",
+  "learning_objectives": [
+    "Implement Linear and Logistic Regression with Scikit-Learn",
+    "Interpret coefficients, cost-function optimization, and classification metrics"
+  ],
+  "key_terms": [
+    "y = wx + b (weight & bias)",
+    "Mean Squared Error (MSE)",
+    "Gradient Descent",
+    "Sigmoid & decision boundary",
+    "RMSE / R²",
+    "Precision / Recall / F1"
+  ],
+  "key_takeaways": [
+    "Linear Regression predicts continuous values; MSE squares errors so big mistakes are punished harder, and Gradient Descent finds the lowest-error line.",
+    "Logistic Regression bends the line through the Sigmoid to output a probability, then thresholds it into a class.",
+    "Accuracy alone lies on imbalanced data — use Precision (few false alarms), Recall (few misses), and F1 (their balance)."
+  ]
+}

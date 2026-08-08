@@ -1,17 +1,20 @@
 import { NextRequest } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { supabase, supabaseAdmin } from '@/lib/db/supabaseClient';
-import { callGroqLLM, type ChatMessage } from '@/lib/ai/llmClient';
-import type { Message } from '@/lib/rag/contextBuilder';
-import { updateMastery, type VivaScore } from '@/lib/mastery/masteryUpdate';
+import { supabase, supabaseAdmin } from '@/server/db/supabase';
+import { callGroqLLM, type ChatMessage } from '@/server/ai/clients/llm.client';
+import type { Message } from '@/server/ai/prompts/context-builder';
+import { updateMastery, type VivaScore } from '@/server/services/mastery/mastery-update.service';
+import {
+  AuthError,
+  NotFoundError,
+  InternalError,
+  toErrorResponse,
+} from '@/server/errors';
+import { parseJsonBody } from '@/server/validators/parseRequest';
+import { ScoreVivaSchema } from '@/server/validators/viva.validator';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-interface RequestBody {
-  sessionId: string;
-  conceptId: string;
-}
 
 interface VivaSessionRow {
   id: string;
@@ -27,6 +30,8 @@ interface ContentChunkRow {
 
 const DEFAULT_RUBRIC =
   'Evaluate understanding depth as wrong, surface, conceptual, or principled based on the student responses.';
+
+type MasterySyncStatus = 'synced' | 'failed';
 
 function buildScoringPrompt(transcript: string, rubric: string, conceptId: string): string {
   return `You are an expert educational assessment engine for an AI-powered Viva (oral exam) platform.
@@ -46,7 +51,7 @@ Return ONLY a valid JSON object with no markdown fences or extra text, matching 
 {
   "understanding_depth": "wrong | surface | conceptual | principled",
   "mastery_score": <integer 0-100>,
-  "thinking_style": "<observed style, e.g. analogy_first | first_principles | example_driven | abstract>",
+  "thinking_style": "exactly one of: analogy | math | systems | code | trial_error",
   "misconceptions_detected": ["<misconception string>", ...],
   "confidence_gap": "<description of the gap between the student's confidence and their actual understanding>",
   "path_recommendation": "<actionable next step for this student, e.g. rewatch video section X, review prerequisite Y>",
@@ -54,21 +59,48 @@ Return ONLY a valid JSON object with no markdown fences or extra text, matching 
 }`;
 }
 
+/**
+ * Retries updateMastery up to 3 times with a brief wait between attempts.
+ * Treats both thrown errors and { updated: false } as failure.
+ */
+async function updateMasteryWithRetry(
+  userId: string,
+  conceptId: string,
+  vivaScore: VivaScore
+): Promise<{ newMasteryProbability: number; updated: boolean }> {
+  const maxAttempts = 3;
+  const delayMs = 200;
+  let lastError: any = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const result = await updateMastery(userId, conceptId, vivaScore);
+      if (result.updated) {
+        return result;
+      }
+      lastError = new Error('updateMastery returned updated: false');
+    } catch (err) {
+      lastError = err;
+    }
+
+    if (attempt < maxAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+
+  throw lastError || new Error('updateMastery failed after retries');
+}
+
 // ─── Route Handler ────────────────────────────────────────────────────────────
 
 export async function POST(request: NextRequest) {
   try {
-    // Step 1: Parse and validate request body
-    const body: Partial<RequestBody> = await request.json();
-
-    if (!body.sessionId || !body.conceptId) {
-      return Response.json(
-        { error: 'sessionId and conceptId are required' },
-        { status: 400 }
-      );
-    }
-
-    const { sessionId, conceptId } = body as RequestBody;
+    // Step 1: Parse and validate request body (§5.2)
+    const { sessionId, conceptId } = await parseJsonBody(
+      request,
+      ScoreVivaSchema,
+      'sessionId and conceptId are required'
+    );
 
     // Step 2: Authenticate the student
     const cookieStore = await cookies();
@@ -78,7 +110,7 @@ export async function POST(request: NextRequest) {
     } = await supabaseAuth.auth.getSession();
 
     if (!session) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      throw new AuthError();
     }
 
     const userId = session.user.id;
@@ -92,7 +124,7 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (sessionError || !sessionData) {
-      return Response.json({ error: 'Session not found' }, { status: 404 });
+      throw new NotFoundError('Session not found', { context: sessionError });
     }
 
     const vivaSession = sessionData as VivaSessionRow;
@@ -103,7 +135,7 @@ export async function POST(request: NextRequest) {
       .from('content_chunks')
       .select('content')
       .eq('concept_id', conceptId)
-      .eq('layer_type', 'rubric')
+      .eq('layer_type', 'scoring_rubric')
       .limit(1)
       .single();
 
@@ -134,6 +166,9 @@ export async function POST(request: NextRequest) {
       temperature: 0.0,
       maxTokens: 512,
       responseFormat: { type: 'json_object' },
+      timeoutMs: 15000,
+      retries: 2,
+      allowMock: false, // a mock here yields NaN mastery_score — must be real
     });
 
     let parsedScore: VivaScore;
@@ -145,12 +180,11 @@ export async function POST(request: NextRequest) {
         .trim();
       parsedScore = JSON.parse(cleaned) as VivaScore;
     } catch (parseErr) {
-      console.error(
-        '[POST /api/viva/score] Failed to parse LLM score response:',
-        parseErr,
-        rawScoreResponse
-      );
-      return Response.json({ error: 'Internal server error' }, { status: 500 });
+      // Malformed model output. Kept as a 500 to preserve the existing contract;
+      // UpstreamError (502) is arguably more accurate — see TECH_DEBT F5 follow-up.
+      throw new InternalError('Internal server error', {
+        context: { reason: 'Failed to parse LLM score response', parseErr, rawScoreResponse },
+      });
     }
 
     // Step 7: Update viva_sessions with the final score using supabaseAdmin
@@ -172,13 +206,34 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 7.5: Update student's mastery model and space repetition schedule
+    let masterySyncStatus: MasterySyncStatus = 'synced';
     try {
-      await updateMastery(userId, conceptId, parsedScore);
+      await updateMasteryWithRetry(userId, conceptId, parsedScore);
     } catch (masteryErr) {
       console.error(
-        '[POST /api/viva/score] Failed to update student model mastery:',
+        '[POST /api/viva/score] Failed to update student model mastery after retries:',
         masteryErr
       );
+      masterySyncStatus = 'failed';
+
+      // Update viva_sessions.score_details to include sync failure details
+      const { error: sessionUpdateError } = await supabaseAdmin
+        .from('viva_sessions')
+        .update({
+          score_details: {
+            ...parsedScore,
+            mastery_sync_status: 'failed',
+            mastery_sync_error: 'updateMastery failed after retries',
+          },
+        })
+        .eq('id', sessionId);
+
+      if (sessionUpdateError) {
+        console.error(
+          '[POST /api/viva/score] Failed to update viva_sessions with sync failure details:',
+          sessionUpdateError
+        );
+      }
     }
 
     // Step 8: Return score to frontend
@@ -189,11 +244,11 @@ export async function POST(request: NextRequest) {
         conceptId,
         score: parsedScore,
         transcript: transcriptString,
+        masterySyncStatus,
       },
       { status: 200 }
     );
   } catch (err) {
-    console.error('[POST /api/viva/score] Unexpected error:', err);
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
+    return toErrorResponse(err, 'POST /api/viva/score');
   }
 }

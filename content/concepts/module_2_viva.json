@@ -1,0 +1,276 @@
+{
+  "concept_id": "module_2_viva",
+  "name": "Module 2 Viva — The Machine Learning Core",
+  "plain_english_definition": "A cumulative Socratic oral exam covering the AI foundations of Module 1 and the machine learning core of Module 2: paradigms, statistics and EDA, regression and classification, ensembles, unsupervised learning, model validation, and neural networks.",
+  "why_it_matters": "The viva proves you can reason about ML from first principles — not just recall terms. It checks whether you understand why machine learning learns rules from data, how models are trained and validated, and when each algorithm is the right tool.",
+  "prerequisite_concept_ids": ["m1_intro_ai", "m2_ml_paradigms", "m2_regression", "m2_ensembles", "m2_unsupervised", "m2_validation", "m2_neural_networks"],
+  "unlocks_concept_ids": [],
+  "cluster": "Module 2 · Assessment",
+  "difficulty": "intermediate",
+  "estimated_mastery_sessions": 1,
+  "explanations": {
+    "analogy_first": "Module 1 taught you to drive the AI car — prompting, tools, and creation. Module 2 opens the hood: instead of following a recipe book (hardcoded rules), machine learning is a seasoned chef who learned flavor from thousands of dishes (patterns from data). You cleaned the fuel (EDA and scaling), tuned the engine (regression, ensembles, clustering), proved it runs on new roads (cross-validation), and shipped it (pipelines and APIs).",
+    "math_first": "The through-line is Data + Answers → Rules. Supervised models minimize a loss (MSE for regression, cross-entropy for classification) via gradient descent; ensembles reduce variance (bagging) or bias (boosting); unsupervised methods optimize inertia (K-Means) or variance capture (PCA); validation estimates true generalization through K-Fold CV and guards against leakage.",
+    "systems_first": "A production ML system is a pipeline: ingest → EDA → impute/encode/scale → train/benchmark → cross-validate → tune → serialize → serve. Each stage has a failure mode (dirty data, leakage, overfitting, drift) and a control (hygiene, pipelines, held-out test set, monitoring).",
+    "code_first": "In Scikit-Learn: fit/predict for models, Pipeline + ColumnTransformer to bundle preprocessing, GridSearchCV(cv=5) to tune without leakage, joblib.dump to serialize, and FastAPI + Pydantic to serve. In PyTorch: define layers, run forward pass, loss.backward() for backprop, optimizer.step() for the update.",
+    "visual_first": "Picture the taxonomy tree (supervised vs. unsupervised), the bowl-shaped cost surface a ball rolls down (gradient descent), the validation curve where train and validation error diverge (overfitting), and the assembly line rolling a raw bottle into a sealed product (the deployment pipeline)."
+  },
+  "misconceptions": [
+    {
+      "misconception_id": "mc_prompt_knows",
+      "misconception": "The AI just knows the answer, so prompt detail and context don't really matter.",
+      "why_they_believe_it": "Chatbots feel omniscient, so learners assume knowledge is retrieved rather than predicted.",
+      "emotional_state": "confident",
+      "detection_question": "If the model predicts the next likely token rather than looking up facts, what happens when it lacks grounding?",
+      "socratic_hook": "You order 'make me food' at a five-star restaurant — what does a brilliant chef with no order actually serve you?",
+      "correct_intuition": "An LLM predicts likely tokens; without explicit role, context, and constraints it fills gaps with confident guesses (hallucinations). Prompt structure supplies the missing grounding.",
+      "red_flag_phrases": ["the AI already knows everything", "prompt wording doesn't matter", "it just looks up the answer"]
+    },
+    {
+      "misconception_id": "mc_rag_memorizes",
+      "misconception": "RAG means the model memorizes or is retrained on my uploaded document.",
+      "why_they_believe_it": "The model answers accurately about the file, so it seems to have 'learned' it.",
+      "emotional_state": "curious",
+      "detection_question": "During RAG, is the document baked into the model's weights, or fetched at question time?",
+      "socratic_hook": "Is the student answering from memory, or taking an open-book exam with the page open in front of them?",
+      "correct_intuition": "RAG retrieves the relevant passages at query time and grounds the answer in them — no retraining. That's why it stays factual on long documents.",
+      "red_flag_phrases": ["it memorized the PDF", "the model was retrained on my file", "the document is in the weights"]
+    },
+    {
+      "misconception_id": "mc_supervised_unsupervised",
+      "misconception": "Unsupervised learning is just supervised learning without the accuracy score.",
+      "why_they_believe_it": "Both are 'machine learning', so the only visible difference seems to be evaluation.",
+      "emotional_state": "confused",
+      "detection_question": "What does the training data physically contain in each case — is there a target column?",
+      "socratic_hook": "Flashcards have the answer on the back; a box of mixed Lego has no instruction booklet. Which is which?",
+      "correct_intuition": "Supervised learning trains on labeled targets (an answer key). Unsupervised learning has no labels at all — it discovers structure (clusters, components) on its own.",
+      "red_flag_phrases": ["they're the same but no score", "unsupervised just skips accuracy", "both need labels"]
+    },
+    {
+      "misconception_id": "mc_encoding_order",
+      "misconception": "You can just number text categories 0, 1, 2 and feed them straight into the model.",
+      "why_they_believe_it": "Label encoding is the first thing that works, and the code runs without error.",
+      "emotional_state": "confident",
+      "detection_question": "If Red=0, Green=1, Blue=2, what false relationship does the model now assume about those colors?",
+      "socratic_hook": "Does the model think Blue is 'twice' Green just because 2 is twice 1?",
+      "correct_intuition": "Label encoding implies an order, so use it only for ordinal data. For unordered (nominal) categories, One-Hot encoding avoids a fake magnitude relationship.",
+      "red_flag_phrases": ["just number the categories", "encoding order doesn't matter", "always use label encoding"]
+    },
+    {
+      "misconception_id": "mc_gradient_magic",
+      "misconception": "Gradient descent instantly jumps to the perfect weights.",
+      "why_they_believe_it": "reg_model.fit() returns immediately, hiding the iterative search.",
+      "emotional_state": "curious",
+      "detection_question": "What information does the algorithm use at each step, and why does it take many steps?",
+      "socratic_hook": "You're blindfolded on a foggy mountain — do you teleport to the valley, or feel the slope and step downhill repeatedly?",
+      "correct_intuition": "Gradient descent iteratively measures the slope of the cost function and takes small downhill steps, adjusting weight and bias until the error stops improving.",
+      "red_flag_phrases": ["it finds the answer instantly", "one step to the minimum", "no iteration needed"]
+    },
+    {
+      "misconception_id": "mc_boosting_parallel",
+      "misconception": "Random Forest and XGBoost are basically the same thing.",
+      "why_they_believe_it": "Both are tree ensembles that score well, so the architectural difference gets lost.",
+      "emotional_state": "confused",
+      "detection_question": "Are the trees built independently in parallel, or one after another to fix prior errors?",
+      "socratic_hook": "Is this 100 experts voting from separate rooms, or a relay of doctors each fixing the last one's misdiagnosis?",
+      "correct_intuition": "Bagging (Random Forest) builds independent trees in parallel and votes to cut variance. Boosting (XGBoost) builds trees sequentially, each correcting the previous residuals to cut bias.",
+      "red_flag_phrases": ["they work the same way", "both just average trees", "no real difference"]
+    },
+    {
+      "misconception_id": "mc_more_features",
+      "misconception": "More features and more dimensions always make the model better.",
+      "why_they_believe_it": "More information intuitively sounds like more predictive power.",
+      "emotional_state": "confident",
+      "detection_question": "What goes wrong with distance, visualization, and noise as feature count climbs into the dozens?",
+      "socratic_hook": "Can you even plot a 50-dimensional graph — and does every extra column carry real signal or just noise?",
+      "correct_intuition": "High dimensionality slows processing, blocks visualization, and adds noise (the curse of dimensionality). PCA compresses to a few high-variance components while keeping most information.",
+      "red_flag_phrases": ["more features is always better", "never reduce dimensions", "more columns more accuracy"]
+    },
+    {
+      "misconception_id": "mc_overfitting",
+      "misconception": "A model with 99% training accuracy is a great model.",
+      "why_they_believe_it": "High accuracy feels like success, and the test-set gap isn't visible during training.",
+      "emotional_state": "confident",
+      "detection_question": "Where do you have to measure accuracy to know the model will generalize?",
+      "socratic_hook": "You memorized the practice test and scored 100% — how do you do on the real exam with new questions?",
+      "correct_intuition": "High training accuracy can mean overfitting — memorizing noise. True performance is measured on a locked held-out test set, ideally after K-Fold cross-validation, with no data leakage.",
+      "red_flag_phrases": ["99% on training so it's done", "training accuracy is what matters", "no need for a test set"]
+    },
+    {
+      "misconception_id": "mc_nn_linear",
+      "misconception": "Stacking more layers is what makes a neural network powerful.",
+      "why_they_believe_it": "'Deep' learning sounds like depth alone is the magic.",
+      "emotional_state": "curious",
+      "detection_question": "If every layer is only weights and sums, what does stacking ten of them mathematically reduce to?",
+      "socratic_hook": "Without a bend somewhere, do a hundred straight lines ever make a curve?",
+      "correct_intuition": "Stacked linear layers collapse into a single linear function. Non-linear activations like ReLU are what let a network learn curved, complex boundaries.",
+      "red_flag_phrases": ["just add more layers", "depth alone makes it powerful", "activations are optional"]
+    }
+  ],
+  "viva_questions": [
+    {
+      "question_id": "mv2_q1_prompting",
+      "question_type": "conceptual",
+      "difficulty": "beginner",
+      "question": "An LLM gives a vague, generic answer to 'write a marketing plan.' Explain why adding role, context, and constraints changes the output — and what an LLM is actually doing when it 'answers.'",
+      "target_misconception_id": "mc_prompt_knows",
+      "expected_reasoning": "An LLM predicts the next likely token rather than retrieving facts. A bare prompt leaves it ungrounded, so it produces a safe, generic completion. Supplying role, context, task, constraints, and output format narrows the probability space toward the specific useful answer and reduces hallucination.",
+      "remediation": {
+        "source_concept_id": "m1_prompting",
+        "source_module": "Module 1",
+        "video": { "concept_id": "m1_prompting", "title": "Text-Based AI & Prompt Engineering", "part": "Module 1 · Foundations & Prompting" },
+        "alternate_analogy": { "title": "The GPS With No Destination", "content": "A prompt without context is a GPS you switch on but never give a destination — it can route anywhere, so it picks something bland and generic. Role, context, and constraints are the destination, the traffic preferences, and the 'avoid tolls' setting: the more you specify, the more the single best route emerges instead of a random one." },
+        "research_paper": { "title": "Language Models are Few-Shot Learners (GPT-3)", "authors": "Brown et al.", "year": "2020", "url": "https://arxiv.org/abs/2005.14165", "why": "The paper that showed how prompt framing and in-context examples steer a frozen model's output — the theoretical basis for prompt engineering." }
+      }
+    },
+    {
+      "question_id": "mv2_q2_rag",
+      "question_type": "conceptual",
+      "difficulty": "beginner",
+      "question": "You upload a 90-page PDF and the AI answers questions about it accurately. Did the model get retrained on your document? Explain what RAG is actually doing and why it stays factual.",
+      "target_misconception_id": "mc_rag_memorizes",
+      "expected_reasoning": "No retraining occurs. RAG retrieves the passages relevant to the question at query time and grounds the generated answer in them — like an open-book exam. Because the answer is conditioned on retrieved source text rather than parametric memory, it stays factual on long documents.",
+      "remediation": {
+        "source_concept_id": "m1_data_workflows",
+        "source_module": "Module 1",
+        "video": { "concept_id": "m1_data_workflows", "title": "Data & Productivity AI Workflows", "part": "Module 1 · The AI Creation Toolkit" },
+        "alternate_analogy": { "title": "The Research Assistant, Not the Memorizer", "content": "RAG is a research assistant who, the moment you ask a question, sprints to the filing cabinet, pulls the two relevant pages, and reads them aloud — rather than a student who tried to memorize the entire cabinet last night and now half-remembers it. The cabinet (your document) is never copied into the assistant's brain (the weights)." },
+        "research_paper": { "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks", "authors": "Lewis et al.", "year": "2020", "url": "https://arxiv.org/abs/2005.11401", "why": "The original RAG paper — formalizes retrieving documents at inference and conditioning generation on them, exactly the mechanism you described." }
+      }
+    },
+    {
+      "question_id": "mv2_q3_paradigms",
+      "question_type": "conceptual",
+      "difficulty": "beginner",
+      "question": "A consultancy has a labeled dataset of past leads (converted: yes/no) and, separately, an unorganized customer database with no labels. Which ML paradigm fits each, and what fundamentally distinguishes them?",
+      "target_misconception_id": "mc_supervised_unsupervised",
+      "expected_reasoning": "The labeled lead dataset is supervised classification — a target column (converted 1/0) exists to learn from. The unlabeled customer database is unsupervised clustering — no target, so the algorithm discovers natural groups on its own. The fundamental distinction is the presence or absence of labeled target data, not the evaluation metric.",
+      "remediation": {
+        "source_concept_id": "m2_ml_paradigms",
+        "source_module": "Module 2",
+        "video": { "concept_id": "m2_ml_paradigms", "title": "ML Paradigms: Supervised vs. Unsupervised", "part": "Module 2 · Fundamentals" },
+        "alternate_analogy": { "title": "Graded Homework vs. a Junk Drawer", "content": "Supervised learning is a stack of graded homework — every problem has the correct answer written beside it, so you learn the pattern that leads to right answers. Unsupervised learning is a junk drawer nobody labeled: your only job is to sort what's inside into sensible piles based on what naturally goes together." },
+        "research_paper": { "title": "A Few Useful Things to Know About Machine Learning", "authors": "Pedro Domingos", "year": "2012", "url": "https://homes.cs.washington.edu/~pedrod/papers/cacm12.pdf", "why": "A classic CACM overview that frames learning as representation + evaluation + optimization and clarifies where supervised vs. unsupervised sit." }
+      }
+    },
+    {
+      "question_id": "mv2_q4_eda",
+      "question_type": "application",
+      "difficulty": "intermediate",
+      "question": "Your dataset has a 'Bedrooms' column (1–5), a 'SquareFootage' column (500–5000), and a 'Neighborhood' text column. What two preprocessing steps are essential before training, and why would skipping them corrupt the model?",
+      "target_misconception_id": "mc_encoding_order",
+      "expected_reasoning": "First, feature scaling (Standardization or Min-Max) so SquareFootage's large magnitude doesn't dominate Bedrooms purely by size. Second, One-Hot encoding for Neighborhood, because label-encoding unordered categories would inject a false ordinal relationship. Skipping scaling biases distance/gradient toward big-number features; mis-encoding invents fake magnitude between categories.",
+      "remediation": {
+        "source_concept_id": "m2_eda_stats",
+        "source_module": "Module 2",
+        "video": { "concept_id": "m2_eda_stats", "title": "Statistical Foundations & EDA", "part": "Module 2 · Fundamentals" },
+        "alternate_analogy": { "title": "Comparing Prices in Different Currencies", "content": "Feeding unscaled features is like ranking products where one price is in yen and another in dollars — the yen prices look 'bigger' and win by default, not by value. Scaling converts everything to one currency. And numbering nominal categories is like assigning jersey numbers and then averaging them: the number 10 jersey isn't 'more' than number 5." },
+        "research_paper": { "title": "Tidy Data", "authors": "Hadley Wickham", "year": "2014", "url": "https://www.jstatsoft.org/article/view/v059i10", "why": "The definitive treatment of structuring data for analysis — encoding, cleaning, and shaping columns so models ingest them correctly." }
+      }
+    },
+    {
+      "question_id": "mv2_q5_regression",
+      "question_type": "conceptual",
+      "difficulty": "intermediate",
+      "question": "In Linear Regression, calling model.fit() finds the best line. Walk me through what 'best' means mathematically and how the algorithm gets there. Then explain why you can't use that same straight line directly for a yes/no churn prediction.",
+      "target_misconception_id": "mc_gradient_magic",
+      "expected_reasoning": "'Best' means the weight and bias that minimize Mean Squared Error — the average squared vertical distance between predictions and actual values. Gradient descent reaches it iteratively: measure the slope of the cost surface, step downhill, repeat until flat. A raw line can output values above 1 or below 0, which are invalid probabilities; Logistic Regression fixes this by passing the line through the Sigmoid to squash output into 0–1, then thresholding.",
+      "remediation": {
+        "source_concept_id": "m2_regression",
+        "source_module": "Module 2",
+        "video": { "concept_id": "m2_regression", "title": "Regression & Classification", "part": "Module 2 · Core Algorithms" },
+        "alternate_analogy": { "title": "Tuning a Guitar by Ear", "content": "Gradient descent is tuning a guitar string by ear: you can't jump to perfect pitch, so you turn the peg a little, listen to how far off you are (the error), and turn again in the direction that reduces the gap — smaller and smaller adjustments until it rings true. The Sigmoid is the volume limiter that keeps the signal from clipping past 0% or 100%." },
+        "research_paper": { "title": "An Overview of Gradient Descent Optimization Algorithms", "authors": "Sebastian Ruder", "year": "2016", "url": "https://arxiv.org/abs/1609.04747", "why": "A rigorous, readable survey of how gradient descent and its variants actually navigate a cost surface to the minimum." }
+      }
+    },
+    {
+      "question_id": "mv2_q6_ensembles",
+      "question_type": "conceptual",
+      "difficulty": "advanced",
+      "question": "A single decision tree scores 100% on training data but poorly on test data. Explain what's happening, then contrast how Random Forest and XGBoost each address it differently.",
+      "target_misconception_id": "mc_boosting_parallel",
+      "expected_reasoning": "The single deep tree overfits — it grows until each leaf isolates individual points, memorizing noise (high variance), so it fails to generalize. Random Forest (bagging) trains many independent trees in parallel on random data/feature subsets and votes, which cancels individual errors and reduces variance. XGBoost (boosting) trains trees sequentially, each new tree specifically correcting the residual errors of the prior ones, which reduces bias. The key contrast is parallel-and-independent vs. sequential-and-corrective.",
+      "remediation": {
+        "source_concept_id": "m2_ensembles",
+        "source_module": "Module 2",
+        "video": { "concept_id": "m2_ensembles", "title": "Ensembles: Trees, Random Forests & XGBoost", "part": "Module 2 · Core Algorithms" },
+        "alternate_analogy": { "title": "Wisdom of the Crowd vs. Editing Drafts", "content": "Random Forest is a crowd estimating the weight of an ox: each guesser is wrong in their own way, but the average is uncannily accurate because the errors cancel. XGBoost is an essay revised in drafts: draft 2 focuses only on the sentences draft 1 botched, draft 3 fixes what draft 2 left — each pass targeting the remaining mistakes." },
+        "research_paper": { "title": "XGBoost: A Scalable Tree Boosting System", "authors": "Chen & Guestrin", "year": "2016", "url": "https://arxiv.org/abs/1603.02754", "why": "The paper behind the algorithm you named — details sequential gradient boosting and why it dominates tabular ML competitions." }
+      }
+    },
+    {
+      "question_id": "mv2_q7_unsupervised",
+      "question_type": "application",
+      "difficulty": "advanced",
+      "question": "You have a customer dataset with 50 feature columns and no labels, and you want to find natural segments and visualize them. Describe how you'd combine PCA and K-Means, and why running K-Means on all 50 raw dimensions is problematic.",
+      "target_misconception_id": "mc_more_features",
+      "expected_reasoning": "Apply PCA first to compress the 50 correlated features into 2–3 principal components that retain most variance, making the data plottable and less noisy. Then run K-Means on the compressed data, using the Elbow Method and Silhouette Scores to choose K. Running K-Means on all 50 dimensions suffers the curse of dimensionality — distances become less meaningful, noise increases, and you cannot visualize the result.",
+      "remediation": {
+        "source_concept_id": "m2_unsupervised",
+        "source_module": "Module 2",
+        "video": { "concept_id": "m2_unsupervised", "title": "Clustering & Dimensionality Reduction", "part": "Module 2 · Core Algorithms" },
+        "alternate_analogy": { "title": "Casting the Right Shadow", "content": "Picture a tangled 50-armed sculpture. PCA rotates it to the angle whose flat shadow still shows the overall shape, throwing away only redundant detail. Now that it's a clean 2D silhouette, K-Means can circle the natural clumps. Clustering the raw sculpture is like sorting objects in a pitch-black 50-dimensional room — 'nearest' stops meaning much." },
+        "research_paper": { "title": "A Tutorial on Principal Component Analysis", "authors": "Jonathon Shlens", "year": "2014", "url": "https://arxiv.org/abs/1404.1100", "why": "A clear derivation of PCA — variance, orthogonal components, and why projecting to fewer dimensions preserves the signal." }
+      }
+    },
+    {
+      "question_id": "mv2_q8_validation",
+      "question_type": "conceptual",
+      "difficulty": "advanced",
+      "question": "A colleague is thrilled their model hit 99% accuracy. What single question would you ask before trusting it, and explain the roles of the train/validation/test split, K-Fold cross-validation, and why scaling belongs inside a Pipeline.",
+      "target_misconception_id": "mc_overfitting",
+      "expected_reasoning": "Ask: 'What's the accuracy on the locked held-out test set?' 99% on training may just be overfitting. The train set fits parameters, the validation set tunes hyperparameters and watches for overfitting, and the test set is opened once for an unbiased final check. K-Fold cross-validation rotates the validation fold to remove single-split luck. Scaling must live inside the Pipeline so it's fit only on each training fold — otherwise test/validation statistics leak into training and inflate the score.",
+      "remediation": {
+        "source_concept_id": "m2_validation",
+        "source_module": "Module 2",
+        "video": { "concept_id": "m2_validation", "title": "Validation, Cross-Validation & Tuning", "part": "Module 2 · Validation & Deep Learning" },
+        "alternate_analogy": { "title": "Grading Your Own Exam", "content": "Trusting training accuracy is like grading yourself with the answer key open — of course you score 100%. The locked test set is the invigilated exam you only sit once. K-Fold is having five different examiners test you on five different question sets and averaging, so one easy paper can't flatter you. Leaking the scaler is peeking at the exam questions while you 'study.'" },
+        "research_paper": { "title": "Random Search for Hyper-Parameter Optimization", "authors": "Bergstra & Bengio", "year": "2012", "url": "https://www.jmlr.org/papers/v13/bergstra12a.html", "why": "A landmark validation/tuning paper showing why disciplined search and honest held-out evaluation beat over-optimistic training scores." }
+      }
+    },
+    {
+      "question_id": "mv2_q9_neural",
+      "question_type": "synthesis",
+      "difficulty": "advanced",
+      "question": "You need to separate red points forming a circle surrounded by a ring of blue points — a single straight line can't do it. Explain why a neural network can, what role activation functions play, and how the network actually learns via forward and backward propagation.",
+      "target_misconception_id": "mc_nn_linear",
+      "expected_reasoning": "This is a non-linear boundary. A neural network stacks neurons (z = Σwx + b) across hidden layers, but stacking linear layers alone still collapses to one line — non-linear activations like ReLU are what allow curved boundaries. Learning is a loop: forward propagation produces a prediction, a loss function measures error, backpropagation uses the chain rule to compute each weight's gradient, and gradient descent updates the weights (New = Old − learning_rate × gradient) until loss is minimized.",
+      "remediation": {
+        "source_concept_id": "m2_neural_networks",
+        "source_module": "Module 2",
+        "video": { "concept_id": "m2_neural_networks", "title": "Neural Networks & Deep Learning Foundations", "part": "Module 2 · Validation & Deep Learning" },
+        "alternate_analogy": { "title": "Folding the Paper", "content": "A straight line can't separate a ring from its center on flat paper. But if you're allowed to fold and bend the paper (that's what non-linear activations do), suddenly a straight cut on the folded sheet becomes a curve on the flat one. Backpropagation is the feedback that tells you exactly how to adjust each fold to make the cut land where you want." },
+        "research_paper": { "title": "Learning Representations by Back-Propagating Errors", "authors": "Rumelhart, Hinton & Williams", "year": "1986", "url": "https://www.nature.com/articles/323533a0", "why": "The foundational backpropagation paper — the exact learning mechanism (chain-rule gradients through layers) you were asked to explain." }
+      }
+    }
+  ],
+  "scoring_rubric": {
+    "wrong": "Restates the question, uses a red-flag misconception, or gives an unrelated/incorrect mechanism. Cannot connect the concept to why it works.",
+    "surface": "Recalls the correct terms (e.g., 'gradient descent', 'overfitting') but cannot explain the underlying mechanism or why it matters. Vocabulary without reasoning.",
+    "conceptual": "Explains the correct mechanism in their own words and reasons through the 'why', though may miss an edge case or a precise contrast between related ideas.",
+    "principled": "Explains the mechanism precisely, contrasts it cleanly against related concepts, anticipates failure modes, and connects it to when/why you'd use it — first-principles fluency.",
+    "minimum_passing_threshold": "conceptual",
+    "critical_red_flags": ["claims high training accuracy alone proves a good model", "says supervised and unsupervised differ only by the accuracy score", "treats Random Forest and XGBoost as identical", "says gradient descent finds the answer in one step", "claims stacking linear layers alone makes a network powerful"]
+  },
+  "cognitive_anchors": [
+    { "anchor_id": "ca_data_answers_rules", "hook": "Traditional code: Data + Rules → Answers. Machine learning: Data + Answers → Rules.", "why_it_sticks": "One line captures the entire paradigm inversion at the heart of Module 2." },
+    { "anchor_id": "ca_garbage", "hook": "Garbage in, garbage out — data is the fuel, not the engine.", "why_it_sticks": "A blunt, memorable reason EDA and cleaning decide most of a project's success." },
+    { "anchor_id": "ca_foggy_mountain", "hook": "Gradient descent = feeling your way downhill on a foggy mountain.", "why_it_sticks": "Turns an abstract optimization into a physical, repeatable action." },
+    { "anchor_id": "ca_practice_test", "hook": "Overfitting = acing the practice test, failing the real exam.", "why_it_sticks": "Instantly explains why training accuracy can lie." }
+  ],
+  "bridges_from": [
+    { "from_concept_id": "m1_intro_ai", "from_concept_name": "Introduction to AI & Core Concepts", "bridge_text": "Module 1 framed AI as statistical prediction over hardcoded rules. Module 2 makes that concrete: you now build the statistical models yourself — learning rules from data instead of writing them." }
+  ],
+  "practical_challenges": [
+    { "challenge_id": "pc_pick_paradigm", "title": "Classify the Problem", "description": "Given three business scenarios — predicting churn (labeled), forecasting revenue (labeled continuous), and segmenting users (unlabeled) — label each as classification, regression, or clustering and justify.", "difficulty": "beginner", "expected_outcome": "Correctly maps each scenario to its paradigm using the presence/absence of labels and the discrete/continuous nature of the target." },
+    { "challenge_id": "pc_debug_leakage", "title": "Spot the Leakage", "description": "Review a snippet that scales the full dataset before train_test_split, then trains. Explain the data leakage and rewrite it to scale inside a Pipeline under cross-validation.", "difficulty": "advanced", "expected_outcome": "Identifies that the scaler saw test statistics, and moves scaling into a Pipeline so each fold is fit independently." }
+  ],
+  "visual_triggers": [],
+  "professor_notes": "This is the cumulative Module 2 viva. Questions 1–2 check retained Module 1 foundations (prompting, RAG) before probing Module 2 depth. Prioritize mechanism-over-vocabulary: a student who says 'gradient descent' but cannot describe stepping downhill is at 'surface', not 'conceptual'. Watch for the listed red-flag misconceptions and probe them directly. Passing threshold is 'conceptual'. The Socratic probe should never reveal the answer — it should surface whether the reasoning is real or memorized.",
+  "metadata": {
+    "trust_level": "reviewed",
+    "source": "AetherED Module 1 & Module 2 video scripts",
+    "version": "1.0",
+    "last_reviewed": "2026-07-21"
+  }
+}

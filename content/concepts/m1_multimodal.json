@@ -1,0 +1,27 @@
+{
+  "concept_id": "m1_multimodal",
+  "module_id": "module_1",
+  "name": "Multimodal Creation & Next Steps",
+  "cluster": "Module 1 · Creation Toolkit",
+  "difficulty": "advanced",
+  "video_ref": "m1_v8",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_image_video", "m1_audio_voice"],
+  "unlocks_concept_ids": ["m1_capstone"],
+  "summary": "Multimodal integration chains isolated AI outputs — text, image, video, voice, and music — into one unified asset. Multi-track editors like CapCut or DaVinci Resolve bridge asset gaps, and human-in-the-loop curation polishes the final result.",
+  "learning_objectives": [
+    "Chain multiple specialized AI outputs into a unified digital asset",
+    "Apply human curation techniques to refine AI outputs for professional presentation"
+  ],
+  "key_terms": [
+    "Multimodal integration",
+    "Asset gaps (pacing, visual drift, audio clashing)",
+    "Multi-track timeline (CapCut / DaVinci Resolve)",
+    "Human-in-the-loop curation"
+  ],
+  "key_takeaways": [
+    "Separate AI assets rarely align out of the box — expect gaps in pacing, lighting/color, and audio balance.",
+    "Bring everything into a multi-track editor to stretch, trim, and sync so assets feel made together.",
+    "Human curation — trimming dead space, syncing cuts to speech, balancing audio, checking visual consistency — is what makes it professional."
+  ]
+}

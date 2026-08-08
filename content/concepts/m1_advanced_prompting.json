@@ -1,0 +1,27 @@
+{
+  "concept_id": "m1_advanced_prompting",
+  "module_id": "module_1",
+  "name": "Advanced Prompting & Few-Shot Learning",
+  "cluster": "Module 1 · Foundations",
+  "difficulty": "intermediate",
+  "video_ref": "m1_v3",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_prompting"],
+  "unlocks_concept_ids": ["m1_ai_coding"],
+  "summary": "Beyond single-turn chats, advanced prompting controls how the model thinks. Few-shot prompting uses exemplars to lock output structure, Chain-of-Thought forces step-by-step reasoning to reduce errors, and system instructions enforce those workflows automatically.",
+  "learning_objectives": [
+    "Implement Few-Shot prompting to dictate specific output structures",
+    "Apply Chain-of-Thought reasoning to solve complex logical problems"
+  ],
+  "key_terms": [
+    "Zero-Shot prompting",
+    "Few-Shot prompting / exemplars",
+    "Chain-of-Thought (CoT)",
+    "System instructions"
+  ],
+  "key_takeaways": [
+    "Zero-shot works for simple tasks; few-shot exemplars give consistent, perfectly structured output across many runs.",
+    "Chain-of-Thought ('think step by step') makes the model show its work, drastically cutting logical and math errors.",
+    "System instructions bake reasoning rules in so you don't repeat them in every message."
+  ]
+}

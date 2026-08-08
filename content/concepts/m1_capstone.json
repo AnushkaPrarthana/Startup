@@ -1,0 +1,27 @@
+{
+  "concept_id": "m1_capstone",
+  "module_id": "module_1",
+  "name": "Capstone: Building a Complete AI Workflow",
+  "cluster": "Module 1 · Capstone",
+  "difficulty": "advanced",
+  "video_ref": "m1_v9",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_multimodal"],
+  "unlocks_concept_ids": [],
+  "summary": "The capstone synthesizes every Module 1 tool into one end-to-end build: Phase 1 uses LLMs for market strategy and brand copy, Phase 2 uses Lovable/Replit to build a functional web app, and Phase 3 synthesizes logos, voiceovers, and pitch video and embeds them into a live prototype.",
+  "learning_objectives": [
+    "Execute an end-to-end workflow chaining LLMs, web builders, visual generators, and voice models into a real project asset",
+    "Evaluate and present a complete AI-built digital product prototype"
+  ],
+  "key_terms": [
+    "Phase 1: Strategy & Content (LLM)",
+    "Phase 2: Web Prototyping (Lovable / Replit)",
+    "Phase 3: Asset Synthesis (Ideogram / ElevenLabs / Kling)",
+    "Toolchain execution"
+  ],
+  "key_takeaways": [
+    "Start with strategy: use an LLM for market-gap analysis, value proposition, and brand copy before building anything.",
+    "Turn strategy into a live product with a web builder, then synthesize and embed logo, voice, and pitch-video assets.",
+    "Evaluate against four standards: visual consistency, message clarity, tool-chain execution, and functional user flow."
+  ]
+}

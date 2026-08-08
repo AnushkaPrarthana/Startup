@@ -1,0 +1,27 @@
+{
+  "concept_id": "m1_ai_coding",
+  "module_id": "module_1",
+  "name": "AI for Coding & App Generation",
+  "cluster": "Module 1 · Creation Toolkit",
+  "difficulty": "intermediate",
+  "video_ref": "m1_v4",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m1_advanced_prompting"],
+  "unlocks_concept_ids": ["m1_data_workflows"],
+  "summary": "AI turns natural language into working software. Cloud environments like Replit remove setup friction and provide an AI agent that generates, debugs, and explains code, while text-to-UI builders like Lovable generate interactive front-ends from plain English.",
+  "learning_objectives": [
+    "Utilize AI coding tools to generate, debug, and explain algorithms",
+    "Prototype web applications using natural language interface builders"
+  ],
+  "key_terms": [
+    "Cloud IDE (Replit)",
+    "AI coding agent",
+    "Text-to-UI (Lovable)",
+    "Full-stack prototyping"
+  ],
+  "key_takeaways": [
+    "Replit is a pre-configured cloud environment; its agent generates code, reads stack traces to fix bugs, and explains logic line-by-line.",
+    "Lovable turns text prompts into interactive UI components you refine by chatting.",
+    "You act as the architect: describe intent in plain language and always review/test the AI-generated code."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "concept_id": "m2_ensembles",
+  "module_id": "module_2",
+  "name": "Ensembles: Trees, Random Forests & XGBoost",
+  "cluster": "Module 2 · Core Algorithms",
+  "difficulty": "advanced",
+  "video_ref": "m2_v4",
+  "duration": "19 min",
+  "prerequisite_concept_ids": ["m2_regression"],
+  "unlocks_concept_ids": ["m2_unsupervised"],
+  "summary": "A Decision Tree asks yes/no questions, splitting data to maximize purity (measured by Entropy or Gini Impurity), but a single deep tree overfits by memorizing noise. Ensembles combine many weak trees into a strong learner. Bagging (Random Forest) trains many trees in parallel on random data/feature subsets and votes — reducing variance. Boosting (XGBoost) trains trees sequentially, each fixing the previous tree's errors — reducing bias. Feature importance reveals which inputs drive predictions.",
+  "learning_objectives": [
+    "Explain the operational difference between Bagging and Boosting",
+    "Train Random Forest and XGBoost models and extract feature-importance rankings"
+  ],
+  "key_terms": [
+    "Decision Tree (root/split/leaf)",
+    "Entropy / Gini Impurity / Information Gain",
+    "Overfitting & high variance",
+    "Bagging (Random Forest)",
+    "Boosting (XGBoost)",
+    "Feature importance"
+  ],
+  "key_takeaways": [
+    "A single deep tree overfits — it memorizes the training set including its noise and fails on new data.",
+    "Bagging trains independent trees in parallel and votes to cut variance; Boosting trains trees sequentially to correct errors and cut bias.",
+    "Random Forest is a fast robust baseline; XGBoost squeezes out maximum accuracy on clean tabular data with careful tuning."
+  ]
+}
