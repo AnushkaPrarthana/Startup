@@ -1,7 +1,10 @@
 import { NextRequest } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { loadRemediationMap } from '@/lib/viva/remediationLoader';
+import { loadRemediationMap } from '@/server/services/viva/remediation-loader.service';
+import { AuthError, toErrorResponse } from '@/server/errors';
+import { parseQuery } from '@/server/validators/parseRequest';
+import { RemediationQuerySchema } from '@/server/validators/viva.validator';
 
 /**
  * GET /api/viva/remediation?conceptId=module_2_viva
@@ -13,10 +16,11 @@ import { loadRemediationMap } from '@/lib/viva/remediationLoader';
  */
 export async function GET(request: NextRequest) {
   try {
-    const conceptId = request.nextUrl.searchParams.get('conceptId');
-    if (!conceptId) {
-      return Response.json({ error: 'conceptId is required' }, { status: 400 });
-    }
+    const { conceptId } = parseQuery(
+      request,
+      RemediationQuerySchema,
+      'conceptId is required'
+    );
 
     // Auth: remediation is student-facing content, so require a session.
     const cookieStore = await cookies();
@@ -26,13 +30,12 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getSession();
 
     if (!session) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      throw new AuthError();
     }
 
     const remediation = await loadRemediationMap(conceptId);
     return Response.json({ conceptId, remediation }, { status: 200 });
   } catch (err) {
-    console.error('[GET /api/viva/remediation] Unexpected error:', err);
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
+    return toErrorResponse(err, 'GET /api/viva/remediation');
   }
 }

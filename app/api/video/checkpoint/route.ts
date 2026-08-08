@@ -4,7 +4,13 @@ import { cookies } from "next/headers";
 import {
   recordCheckpoint,
   checkIfVivaUnlocked,
-} from "@/lib/video/checkpointManager";
+} from "@/server/services/video/checkpoint.service";
+import { AuthError, toErrorResponse } from "@/server/errors";
+import { parseJsonBody, parseQuery } from "@/server/validators/parseRequest";
+import {
+  RecordCheckpointSchema,
+  CheckpointQuerySchema,
+} from "@/server/validators/video.validator";
 
 /**
  * POST /api/video/checkpoint
@@ -16,15 +22,12 @@ import {
  */
 export async function POST(request: NextRequest) {
   try {
-    // 1. Parse body
-    const { conceptId, percentageWatched } = await request.json();
-
-    if (!conceptId || percentageWatched === undefined) {
-      return Response.json(
-        { error: "conceptId and percentageWatched required" },
-        { status: 400 }
-      );
-    }
+    // 1. Parse and validate body at the edge (§5.2)
+    const { conceptId, percentageWatched } = await parseJsonBody(
+      request,
+      RecordCheckpointSchema,
+      "conceptId and percentageWatched required"
+    );
 
     // 2. Check authentication
     const cookieStore = await cookies();
@@ -34,7 +37,7 @@ export async function POST(request: NextRequest) {
     } = await supabase.auth.getSession();
 
     if (!session) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
+      throw new AuthError();
     }
 
     const userId = session.user.id;
@@ -51,11 +54,7 @@ export async function POST(request: NextRequest) {
       percentageWatched: percentageWatched,
     });
   } catch (error) {
-    console.error("checkpoint error:", error);
-    return Response.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return toErrorResponse(error, "POST /api/video/checkpoint");
   }
 }
 
@@ -67,15 +66,11 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const conceptId = searchParams.get("conceptId");
-
-    if (!conceptId) {
-      return Response.json(
-        { error: "conceptId is required" },
-        { status: 400 }
-      );
-    }
+    const { conceptId } = parseQuery(
+      request,
+      CheckpointQuerySchema,
+      "conceptId is required"
+    );
 
     const cookieStore = await cookies();
     const supabase = createRouteHandlerClient({ cookies: (() => cookieStore) as any });
@@ -84,7 +79,7 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getSession();
 
     if (!session) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
+      throw new AuthError();
     }
 
     const vivaUnlocked = await checkIfVivaUnlocked(
@@ -94,10 +89,6 @@ export async function GET(request: NextRequest) {
 
     return Response.json({ vivaUnlocked });
   } catch (error) {
-    console.error("checkpoint GET error:", error);
-    return Response.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    return toErrorResponse(error, "GET /api/video/checkpoint");
   }
 }

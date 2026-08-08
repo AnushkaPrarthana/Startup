@@ -1,7 +1,13 @@
 import { NextRequest } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { supabaseAdmin } from '@/lib/db/supabaseClient';
+import { supabaseAdmin } from '@/server/db/supabase';
+import { AuthError, InternalError, toErrorResponse } from '@/server/errors';
+import { parseJsonBody } from '@/server/validators/parseRequest';
+import {
+  CompleteDiagnosticSchema,
+  KNOWLEDGE_TIERS,
+} from '@/server/validators/diagnostic.validator';
 
 /**
  * POST /api/diagnostic/complete
@@ -20,26 +26,17 @@ import { supabaseAdmin } from '@/lib/db/supabaseClient';
  */
 
 const DIAGNOSTIC_CONCEPT_ID = 'what_is_a_model';
-const VALID_STYLES = ['analogy', 'math', 'systems', 'code', 'trial_error'];
-const VALID_TRACKS = ['beginner', 'coder', 'cs'];
-const VALID_TIERS = ['foundations', 'ml', 'rag', 'agents', 'mlops'];
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { thinkingStyle, assignedTrack, knowledgeTier, startingModule } =
-      body ?? {};
-
     // Validate against the DB CHECK constraints so we fail loudly, not silently.
-    if (
-      !VALID_STYLES.includes(thinkingStyle) ||
-      !VALID_TRACKS.includes(assignedTrack)
-    ) {
-      return Response.json(
-        { error: 'Invalid diagnostic result payload' },
-        { status: 400 }
+    // The enums live in the validator now (§5.2 — validate once, at the edge).
+    const { thinkingStyle, assignedTrack, knowledgeTier, startingModule } =
+      await parseJsonBody(
+        request,
+        CompleteDiagnosticSchema,
+        'Invalid diagnostic result payload'
       );
-    }
 
     // Authenticate — getUser() verifies the token with the Auth server.
     const cookieStore = await cookies();
@@ -50,7 +47,7 @@ export async function POST(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      throw new AuthError();
     }
 
     // Core write via the admin client (bypasses RLS, per migration 008 design).
@@ -70,16 +67,12 @@ export async function POST(request: NextRequest) {
     );
 
     if (error) {
-      console.error('diagnostic/complete upsert error:', error);
-      return Response.json(
-        { error: 'Failed to save diagnostic result' },
-        { status: 500 }
-      );
+      throw new InternalError('Failed to save diagnostic result', { context: error });
     }
 
     // Best-effort: knowledge_tier has a CHECK constraint (migrations 010/011).
     // Written separately so a stale constraint can't block the core save above.
-    if (knowledgeTier && VALID_TIERS.includes(knowledgeTier)) {
+    if (knowledgeTier && (KNOWLEDGE_TIERS as readonly string[]).includes(knowledgeTier)) {
       const { error: enrichErr } = await supabaseAdmin
         .from('student_model')
         .update({ knowledge_tier: knowledgeTier })
@@ -96,7 +89,6 @@ export async function POST(request: NextRequest) {
 
     return Response.json({ success: true });
   } catch (err) {
-    console.error('diagnostic/complete error:', err);
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
+    return toErrorResponse(err, 'POST /api/diagnostic/complete');
   }
 }

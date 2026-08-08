@@ -2,26 +2,30 @@ import { NextRequest } from 'next/server';
 import { randomUUID } from 'crypto';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { supabase, supabaseAdmin } from '@/lib/db/supabaseClient';
-import { queryRag } from '@/lib/rag/queryRag';
-import { callGroqLLM, type ChatMessage } from '@/lib/ai/llmClient';
-import { detectEmotion } from '@/lib/cognition/detectEmotion';
+import { supabase, supabaseAdmin } from '@/server/db/supabase';
+import { queryRag } from '@/server/services/rag/query-rag.service';
+import { callGroqLLM, type ChatMessage } from '@/server/ai/clients/llm.client';
+import { detectEmotion } from '@/server/services/cognition/detect-emotion.service';
 import {
   determineResponseStrategy,
   formatStrategyForLLM,
   type EmotionState,
   type AnswerQuality,
-} from '@/lib/cognition/empathyMatrix';
-import { loadVivaQuestions, loadScoringRubric } from '@/lib/viva/questionLoader';
-import type { Message } from '@/lib/rag/contextBuilder';
+} from '@/server/services/viva/empathy-matrix.service';
+import { loadVivaQuestions, loadScoringRubric } from '@/server/services/viva/question-loader.service';
+import type { Message } from '@/server/ai/prompts/context-builder';
+import {
+  AuthError,
+  NotFoundError,
+  ValidationError,
+  ConflictError,
+  InternalError,
+  toErrorResponse,
+} from '@/server/errors';
+import { parseJsonBody } from '@/server/validators/parseRequest';
+import { RespondVivaSchema } from '@/server/validators/viva.validator';
 
 // ─── Request / Session Types ──────────────────────────────────────────────────
-
-interface RequestBody {
-  sessionId: string;
-  studentAnswer: string;
-  conceptId: string;
-}
 
 interface VivaSessionRow {
   id: string;
@@ -105,17 +109,12 @@ Return JSON only in this format:
 
 export async function POST(request: NextRequest) {
   try {
-    // Step 1: Parse and validate request body
-    const body: Partial<RequestBody> = await request.json();
-
-    if (!body.sessionId || !body.studentAnswer || !body.conceptId) {
-      return Response.json(
-        { error: 'sessionId, studentAnswer, and conceptId are required' },
-        { status: 400 }
-      );
-    }
-
-    const { sessionId, studentAnswer, conceptId } = body as RequestBody;
+    // Step 1: Parse and validate request body (§5.2)
+    const { sessionId, studentAnswer, conceptId } = await parseJsonBody(
+      request,
+      RespondVivaSchema,
+      'sessionId, studentAnswer, and conceptId are required'
+    );
 
     // Step 2: Authenticate the student
     const cookieStore = await cookies();
@@ -125,7 +124,7 @@ export async function POST(request: NextRequest) {
     } = await supabaseAuth.auth.getSession();
 
     if (!session) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      throw new AuthError();
     }
 
     const userId = session.user.id;
@@ -141,13 +140,13 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (sessionError || !sessionData) {
-      return Response.json({ error: 'Session not found' }, { status: 404 });
+      throw new NotFoundError('Session not found', { context: sessionError });
     }
 
     const vivaSession = sessionData as VivaSessionRow;
 
     if (vivaSession.status !== 'active') {
-      return Response.json({ error: 'Session is not active' }, { status: 400 });
+      throw new ValidationError('Session is not active');
     }
 
     const sessionHistory: Message[] = vivaSession.session_history ?? [];
@@ -161,10 +160,7 @@ export async function POST(request: NextRequest) {
     const totalQuestions = questions.length;
 
     if (totalQuestions === 0) {
-      return Response.json(
-        { error: 'No viva questions found for this concept' },
-        { status: 404 }
-      );
+      throw new NotFoundError('No viva questions found for this concept');
     }
 
     // Step 5: Determine the current position in the linear sequence.
@@ -202,7 +198,9 @@ export async function POST(request: NextRequest) {
       const currentQuestion = questions[questionIndex];
 
       if (!currentQuestion) {
-        return Response.json({ error: 'Question index out of bounds' }, { status: 500 });
+        throw new InternalError('Question index out of bounds', {
+          context: { questionIndex, totalQuestions },
+        });
       }
 
       // 5a. Evaluate answer quality using the LLM
@@ -322,10 +320,9 @@ Return JSON:
         .select('id');
 
       if (phaseAError || !phaseAUpdated || phaseAUpdated.length === 0) {
-        return Response.json(
-          { error: 'Session was modified concurrently. Please retry.' },
-          { status: 409 }
-        );
+        throw new ConflictError('Session was modified concurrently. Please retry.', {
+          context: phaseAError,
+        });
       }
 
       return Response.json(
@@ -381,10 +378,9 @@ Return JSON:
           .select('id');
 
         if (lastError || !lastUpdated || lastUpdated.length === 0) {
-          return Response.json(
-            { error: 'Session was modified concurrently. Please retry.' },
-            { status: 409 }
-          );
+          throw new ConflictError('Session was modified concurrently. Please retry.', {
+            context: lastError,
+          });
         }
 
         return Response.json(
@@ -421,10 +417,9 @@ Return JSON:
         .select('id');
 
       if (nextError || !nextUpdated || nextUpdated.length === 0) {
-        return Response.json(
-          { error: 'Session was modified concurrently. Please retry.' },
-          { status: 409 }
-        );
+        throw new ConflictError('Session was modified concurrently. Please retry.', {
+          context: nextError,
+        });
       }
 
       return Response.json(
@@ -442,12 +437,10 @@ Return JSON:
     }
 
     // ─── Unexpected phase — should not happen ─────────────────────────────────
-    return Response.json(
-      { error: `Unexpected session state. Message count: ${messageCount}, phase: ${phase}` },
-      { status: 500 }
+    throw new InternalError(
+      `Unexpected session state. Message count: ${messageCount}, phase: ${phase}`
     );
   } catch (err) {
-    console.error('[POST /api/viva/respond] Unexpected error:', err);
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
+    return toErrorResponse(err, 'POST /api/viva/respond');
   }
 }

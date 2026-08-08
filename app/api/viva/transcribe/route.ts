@@ -2,6 +2,15 @@ import { NextRequest } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import Groq from 'groq-sdk';
+import {
+  AuthError,
+  ValidationError,
+  UnprocessableError,
+  toErrorResponse,
+} from '@/server/errors';
+
+/** Groq's Whisper endpoint rejects uploads above this size. */
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
   try {
@@ -13,23 +22,21 @@ export async function POST(request: NextRequest) {
     } = await supabaseAuth.auth.getSession();
 
     if (!session) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      throw new AuthError();
     }
 
-    // Step 2: Parse the audio from request
+    // Step 2: Parse the audio from request.
+    //   Multipart, so this is validated directly rather than via a zod body schema.
     const formData = await request.formData();
     const audio = formData.get('audio') as File | null;
 
     if (!audio) {
-      return Response.json({ error: 'No audio provided' }, { status: 400 });
+      throw new ValidationError('No audio provided');
     }
 
-    // Step 3: Validate file size (25MB max)
-    if (audio.size > 25 * 1024 * 1024) {
-      return Response.json(
-        { error: 'Audio file too large. Maximum 25MB.' },
-        { status: 400 }
-      );
+    // Step 3: Validate file size
+    if (audio.size > MAX_AUDIO_BYTES) {
+      throw new ValidationError('Audio file too large. Maximum 25MB.');
     }
 
     // Step 4: Convert File to the format Groq expects
@@ -54,10 +61,7 @@ export async function POST(request: NextRequest) {
     const rawText = transcription.text.trim();
 
     if (!rawText) {
-      return Response.json(
-        { error: 'Could not transcribe audio. Please try again.' },
-        { status: 422 }
-      );
+      throw new UnprocessableError('Could not transcribe audio. Please try again.');
     }
 
     // Step 7: Return transcription
@@ -71,7 +75,6 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (err) {
-    console.error('[POST /api/viva/transcribe] Unexpected error:', err);
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
+    return toErrorResponse(err, 'POST /api/viva/transcribe');
   }
 }

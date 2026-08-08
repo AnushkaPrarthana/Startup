@@ -2,24 +2,32 @@ import { NextRequest } from 'next/server';
 import { randomUUID } from 'crypto';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { supabase, supabaseAdmin } from '@/lib/db/supabaseClient';
-import { checkIfVivaUnlocked } from '@/lib/video/checkpointManager';
-import { getStudentThinkingStyle } from '@/lib/db/queries';
+import { supabase, supabaseAdmin } from '@/server/db/supabase';
+import { checkIfVivaUnlocked } from '@/server/services/video/checkpoint.service';
+import { getStudentThinkingStyle } from '@/server/repositories/queries.repository';
 import {
   loadVivaQuestions,
   getQuestionCount,
-} from '@/lib/viva/questionLoader';
-import { isModuleViva } from '@/lib/viva/moduleViva';
+} from '@/server/services/viva/question-loader.service';
+import { isModuleViva } from '@/server/services/viva/module-viva.service';
+import {
+  AuthError,
+  ForbiddenError,
+  NotFoundError,
+  InternalError,
+  toErrorResponse,
+} from '@/server/errors';
+import { parseJsonBody } from '@/server/validators/parseRequest';
+import { StartVivaSchema } from '@/server/validators/viva.validator';
 
 export async function POST(request: NextRequest) {
   try {
-    // Step 1: Parse and validate request body
-    const body: { conceptId?: string } = await request.json();
-
-    if (!body.conceptId) {
-      return Response.json({ error: 'conceptId is required' }, { status: 400 });
-    }
-    const conceptId = body.conceptId;
+    // Step 1: Parse and validate request body (§5.2)
+    const { conceptId } = await parseJsonBody(
+      request,
+      StartVivaSchema,
+      'conceptId is required'
+    );
 
     // Step 2: Check Supabase authentication
     const cookieStore = await cookies();
@@ -29,7 +37,7 @@ export async function POST(request: NextRequest) {
     } = await supabaseAuth.auth.getSession();
 
     if (!session) {
-      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+      throw new AuthError();
     }
     const userId = session.user.id;
 
@@ -39,12 +47,10 @@ export async function POST(request: NextRequest) {
     if (!isModuleViva(conceptId)) {
       const vivaUnlocked = await checkIfVivaUnlocked(userId, conceptId);
       if (!vivaUnlocked) {
-        return Response.json(
-          {
-            error: 'Video checkpoint not reached. Watch at least 80% of the video first.',
-            vivaLocked: true,
-          },
-          { status: 403 }
+        // `vivaLocked` rides along in the response body — the client branches on it.
+        throw new ForbiddenError(
+          'Video checkpoint not reached. Watch at least 80% of the video first.',
+          { details: { vivaLocked: true } }
         );
       }
     }
@@ -52,10 +58,7 @@ export async function POST(request: NextRequest) {
     // Step 4: Load the hardcoded questions from the concept JSON file
     const questions = await loadVivaQuestions(conceptId);
     if (questions.length === 0) {
-      return Response.json(
-        { error: `No viva questions found for concept "${conceptId}".` },
-        { status: 404 }
-      );
+      throw new NotFoundError(`No viva questions found for concept "${conceptId}".`);
     }
 
     const firstQuestion = questions[0].question;
@@ -162,8 +165,7 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      console.error('Failed to create Viva session:', sessionError);
-      return Response.json({ error: 'Failed to create Viva session' }, { status: 500 });
+      throw new InternalError('Failed to create Viva session', { context: sessionError });
     }
     const sessionId: string = sessionData.id;
 
@@ -181,7 +183,6 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (error) {
-    console.error('Unexpected error in POST /api/viva/start:', error);
-    return Response.json({ error: 'Internal server error' }, { status: 500 });
+    return toErrorResponse(error, 'POST /api/viva/start');
   }
 }

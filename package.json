@@ -1,5 +1,5 @@
 {
-  "name": "intuition-engine",
+  "name": "aethered",
   "version": "0.1.0",
   "private": true,
   "description": "RAG-based EdTech SaaS - Socratic viva engine for deep concept mastery",
@@ -8,10 +8,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:chunking": "tsx scripts/testChunking.ts",
-    "test:retrieval": "tsx --env-file .env.local scripts/testRetrieval.ts",
-    "test:deep-dive": "tsx scripts/testDeepDiveRouter.ts",
-    "upload:video": "tsx --env-file .env.local scripts/uploadBunnyVideo.ts"
+    "typecheck": "tsc --noEmit",
+    "test:chunking": "tsx scripts/harness/testChunking.ts",
+    "test:retrieval": "tsx --env-file .env.local scripts/harness/testRetrieval.ts",
+    "test:deep-dive": "tsx scripts/harness/testDeepDiveRouter.ts",
+    "upload:video": "tsx --env-file .env.local scripts/cli/uploadBunnyVideo.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
